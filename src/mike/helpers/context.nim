@@ -19,7 +19,6 @@ import request
 import response
 import httpx
 import pkg/zippy
-import ./utils
 
 proc `%`(h: HttpCode): JsonNode {.used.} =
   result = newJInt(h.ord)

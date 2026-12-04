@@ -3,8 +3,7 @@ import ../context
 import ../helpers/request
 import ../common
 import std/[
-  strtabs,
-  options
+  strtabs
 ]
 
 

@@ -10,7 +10,6 @@ import ../helpers
 import ../errors
 import ../helpers/request
 import ../types/mediaTypes
-import httpx
 
 ##
 ## Contains implementation and helpers for getting multipart form data from a context

@@ -3,12 +3,8 @@ import httpx
 import std/json
 import std/jsonutils
 import std/options
-import std/selectors
 import std/strformat
-import std/strutils
 import std/net
-
-import pkg/casserole
 
 import ../types/mediaTypes
 import ./utils
