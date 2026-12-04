@@ -51,7 +51,7 @@ servePublic("tests/public", "static", {
 
 
 "/uppercase" -> post:
-    return ctx.request.body.get().toUpperAscii()
+    return ctx.body.toUpperAscii()
 
 "/person/:name" -> beforeGet():
     ctx &= Person(name: ctx.pathParams["name"])

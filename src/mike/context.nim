@@ -1,11 +1,15 @@
-import httpx
+import pkg/[httpx, casserole]
 import std/[
   strtabs,
   httpcore,
   asyncdispatch,
   options,
-  uri
+  uri,
+  selectors,
+  net,
+  strutils
 ]
+import helpers/utils
 
 type
   Response* = ref object
@@ -21,7 +25,7 @@ type
     ## Contains all info about the request including the response
     handled*: bool
     response: Response
-    request*: Request
+    request: Request
     pathParams*: StringTableRef
     queryParams*: StringTableRef
     data: seq[RootRef]
@@ -149,3 +153,95 @@ proc newContext*(req: Request): Context {.inline.}=
     httpMethod: req.httpMethod.get()
   )
   req.path.get().parseUri(result.url)
+
+
+func allowsBody*(ctx: Context): bool {.inline.} =
+  ## Returns true if the request allows a body to be sent
+  ctx.httpMethod != HttpHead
+
+proc closed*(ctx: Context): bool {.inline.} =
+  ## Returns true if the client has disconnected from the server
+  result = ctx.request.closed
+
+proc respond*(ctx: Context, contentLength = none(int)) =
+  ## Responds to a request by sending info currently in the context
+  ctx.request.send(
+      body = ctx.response.body,
+      code = ctx.response.code,
+      contentLength = contentLength,
+      headers = ctx.response.headers.toString()
+  )
+
+proc send*(ctx: Context, body: sink string, code: HttpCode, extraHeaders: HttpHeaders = nil) =
+    ## Responds to a context and overwrites the status code.
+    ## If responding to a `HEAD` or `OPTIONS` request then the body isn't send (But the `Content-Length` is set)
+    assert not ctx.handled, "Response has already been sent"
+    ctx.response.code = code
+    ctx.request.send(
+        body = if ctx.allowsBody: body else: "",
+        code = ctx.response.code,
+        headers = (ctx.response.headers & extraHeaders).toString(),
+        contentLength = some(body.len) # Pass seperately so HEAD requests still have length
+    )
+    ctx.handled = true
+
+proc optBody*(ctx: Context): Option[string] {.inline, raises: [].} =
+    ## Returns the request body from the request
+    try: ctx.request.body except IOSelectorsException, ValueError: none(string)
+
+proc headers*(ctx: Context): HttpHeaders {.raises: [].} =
+  ## Returns Headers for a request
+  try:
+    ctx.request.headers.get(newHttpHeaders())
+  except KeyError, IOSelectorsException:
+    newHttpHeaders()
+
+proc ip*(ctx: Context, useForwarded = false): IpAddress =
+  ## Gets the client IP address from the request.
+  ## Handles common forwarded headers (if `useForwarded` is true):
+  ## - X-Forwarded-For
+  ## - X-Real-IP
+  ## - CF-Connecting-IP
+  ## - X-Client-IP
+  ##
+  ## Returns the first (leftmost) IP from forwarded headers,
+  ## or falls back to the request's IP address if no forwarded header is present.
+  # Just default to the direct IP of whats connecting to us
+  var ipVal = ctx.request.ip()
+
+  if useForwarded:
+    block finding:
+      let headers = ctx.headers
+
+      # First try X-Forwarded-For which has some special parsing
+      # https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Forwarded-For
+      if Some(forwardedFor) ?== headers.tryGet("X-Forwarded-For"):
+        # Return the first
+        for ip in forwardedFor.split(','):
+          ipVal = ip.strip()
+          break finding
+
+      # Next try basic headers that just contain a single IP
+      const basicHeaders = ["X-Real-IP", "CF-Connecting-IP", "X-Client-IP"]
+      for header in basicHeaders:
+        if Some(ip) ?== headers.tryGet(header):
+          ipVal = ip
+          break finding
+
+  # Now we parse it into an actual IP
+  return ipVal.parseIpAddress()
+
+
+proc startStreaming*(ctx: Context, contentLength = none(int)) {.inline.} =
+  ## Sends everything but the body to the client. Allows you to start
+  ## streaming content to the client.
+  ctx.response.body.setLen(0)
+  ctx.respond(contentLength)
+  ctx.handled = true
+
+proc sendPartial*(ctx: Context, data: sink string) {.inline.} =
+  ## Sends some data directly to the client. You must have called [startStreaming] or [send] first
+  ## So that the client has recieved headers and status code.
+  when not defined(release):
+    assert ctx.handled, "You haven't started the response yet"
+  ctx.request.unsafeSend(data)

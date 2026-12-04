@@ -13,41 +13,16 @@ import std/[
 ]
 import json as j
 import ../context
-import ../response as res
 import ../errors
 import ../common
 import request
 import response
 import httpx
 import pkg/zippy
-
+import ./utils
 
 proc `%`(h: HttpCode): JsonNode {.used.} =
   result = newJInt(h.ord)
-
-proc `&`(parent, child: HttpHeaders): HttpHeaders =
-    ## Merges the child headers with the parent headers and returns them has a new header
-    result = parent
-    if child != nil:
-        for k, v in child:
-            result[k] = v
-
-func allowsBody*(ctx: Context): bool {.inline.} =
-  ## Returns true if the request allows a body to be sent
-  ctx.httpMethod != HttpHead
-
-proc send*(ctx: Context, body: sink string, code: HttpCode, extraHeaders: HttpHeaders = nil) =
-    ## Responds to a context and overwrites the status code.
-    ## If responding to a `HEAD` or `OPTIONS` request then the body isn't send (But the `Content-Length` is set)
-    assert not ctx.handled, "Response has already been sent"
-    ctx.response.code = code
-    ctx.request.send(
-        body = if ctx.allowsBody: body else: "",
-        code = ctx.response.code,
-        headers = (ctx.response.headers & extraHeaders).toString(),
-        contentLength = some(body.len) # Pass seperately so HEAD requests still have length
-    )
-    ctx.handled = true
 
 proc send*(ctx: Context, json: sink JsonNode, code = Http200, extraHeaders: HttpHeaders = nil) =
   ## Responds with JSON to the client. Automatically sets the **Content-Type** header to `"application/json"`
@@ -160,20 +135,6 @@ proc setContentType*(ctx: Context, fileName: string) =
   {.gcsafe.}: # Only reading from mimeDB so its safe
     ctx.setHeader("Content-Type", mimeDB.getMimetype(ext))
 
-proc startStreaming*(ctx: Context, contentLength = none(int)) {.inline.} =
-  ## Sends everything but the body to the client. Allows you to start
-  ## streaming content to the client.
-  ctx.response.body.setLen(0)
-  ctx.request.respond(ctx, contentLength)
-  ctx.handled = true
-
-proc sendPartial*(ctx: Context, data: sink string) {.inline.} =
-  ## Sends some data directly to the client. You must have called [startStreaming] or [send] first
-  ## So that the client has recieved headers and status code.
-  when not defined(release):
-    assert ctx.handled, "You haven't started the response yet"
-  ctx.request.unsafeSend(data)
-
 proc startChunking*(ctx: Context) =
   ## Allows you to start sending [chunks](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Transfer-Encoding#chunked_encoding) back to the client.
   ## Use this if streaming a large response to the client
@@ -210,10 +171,6 @@ proc requestRange*(ctx: Context): tuple[start, finish: Option[int]] =
     intLength = val.parseInt(intVal, i)
     if intLength != 0:
       result.finish = some intVal
-
-proc closed*(ctx: Context): bool {.inline.} =
-  ## Returns true if the client has disconnected from the server
-  result = ctx.request.closed
 
 proc sendFile*(ctx: Context, filename: string, dir = ".", headers: HttpHeaders = nil,
                downloadName = "", charset = "utf-8", bufsize = 4096, allowRanges = false) {.async.} =
@@ -297,7 +254,7 @@ proc sendFile*(ctx: Context, filename: string, dir = ".", headers: HttpHeaders =
       elif ctx.httpMethod == HttpHead:
         # They don't support compression. But we can still send the filesize
         # without needing to open the file
-        ctx.request.respond(ctx, some info.size.int)
+        ctx.respond(some info.size.int)
       else:
         ctx.send(filePath.readFile())
     ctx.handled = true
