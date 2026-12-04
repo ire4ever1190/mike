@@ -8,8 +8,8 @@ import std/[
 import ../context
 import ../helpers
 import ../errors
+import ../helpers/request
 import ../types/mediaTypes
-import httpx
 
 ##
 ## Contains implementation and helpers for getting multipart form data from a context
@@ -51,7 +51,7 @@ func multipartForm*(ctx: Context): Table[string, MultipartValue] =
 
   let
     boundary = "\c\L--" & contentType.params["boundary"]
-    body = ctx.request.body.get()
+    body = ctx.body
 
   var
     i = 0

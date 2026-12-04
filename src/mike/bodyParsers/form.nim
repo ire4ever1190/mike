@@ -1,9 +1,9 @@
 import httpx
 import ../context
+import ../helpers/request
 import ../common
 import std/[
-  strtabs,
-  options
+  strtabs
 ]
 
 
@@ -29,8 +29,8 @@ proc urlForm*(ctx: Context): UrlEncodedForm =
         let form = ctx.urlForm
         ctx.send form["name"]
     #==#
-    if ctx.request.httpMethod.get() == HttpPost:
-      let body = ctx.request.body.get()
+    if ctx.httpMethod == HttpPost:
+      let body = ctx.body
       result = newStringTable(modeStyleInsensitive)
       for (key, value) in body.decodeQuery():
         result[key] = value
