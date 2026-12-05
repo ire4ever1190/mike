@@ -6,16 +6,17 @@ import strformat
 # Simple routing
 #
 
-"/" -> get:
-  ctx.send "Mike is running!"
+var http = initApp()
 
-"/hello" -> post:
-  let names = ctx.json(seq[string])
+http.get("/") do () -> string:
+  "Mike is running!"
+
+http.post("/hello") do (names: Json[seq[string]]) -> string:
   for name in names:
     echo name
-  ctx.send "OK"
+  "OK"
 
-"/shutdown" -> get:
+http.get("/shutdown"):
   quit 0
 
 #
@@ -27,15 +28,14 @@ type
     name: string
     age: int
 
-"/person/:name/:age" -> beforeGet:
+http.beforeGet("/person/:name/:age") do (ctx: Context, name: string, age: int):
   ctx &= Person(
-    name: ctx.pathParams["name"],
-    age: ctx.pathParams["age"].parseInt()
+    name: name,
+    age: age
   )
 
-"/person/:name/:age" -> get:
-  let person = ctx[Person]
-  ctx.send fmt"Hello {person.name} aged {person.age}"
+http.get("/person/:name/:age") do (person: Data[Person]) -> string:
+  fmt"Hello {person.name} aged {person.age}"
 
 
-run()
+http.run()
