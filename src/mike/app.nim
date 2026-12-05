@@ -95,7 +95,7 @@ proc makeOnRequest(app: App): auto {.inline.} =
     {.gcsafe.}:
       # Get intial data from the request. Build our internal context object
       let
-        ctx = req.newContext()
+        ctx = req.newContext(res)
         path = req.getPath()
 
       for handler in app.hooks.beforeEach:

@@ -149,7 +149,7 @@ proc extractEncodedParams(input: sink string, table: var StringTableRef) {.inlin
   for (key, value) in decodeQuery(input):
     table[key] = value
 
-proc newContext*(req: HttpRequest): Context {.inline.}=
+proc newContext*(req: HttpRequest, res: HttpResponse): Context {.inline.}=
   ## Creates a new context
   result = Context(
     handled: false,
@@ -157,6 +157,7 @@ proc newContext*(req: HttpRequest): Context {.inline.}=
     response: newResponse(),
     pathParams: newStringTable(),
     queryParams: newStringTable(),
+    internalResponse: res,
     httpMethod: httpcore.HttpMethod(req.httpMethod.ord)
   )
   extractEncodedParams(req.getQuery(), result.queryParams)
@@ -172,8 +173,10 @@ proc closed*(ctx: Context): bool {.inline.} =
   result = ctx.request.getConnectionClose()
 
 proc headers(resp: HttpResponse, headers: Httpheaders): HttpResponse =
-  for key, value in headers:
-    result = result.header(key, value)
+  result = resp
+  if headers != nil:
+    for key, value in headers:
+      result = result.header(key, value)
 
 proc formResponse(ctx: Context): HttpResponse =
   ## Adds headers and status into a response
