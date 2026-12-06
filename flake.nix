@@ -33,6 +33,7 @@
               openssl
               nim
               nimble
+              oha
             ];
           };
         }

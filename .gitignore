@@ -12,3 +12,4 @@ nimble.develop
 nimble.paths
 nimbledeps
 .direnv/
+vendor/
