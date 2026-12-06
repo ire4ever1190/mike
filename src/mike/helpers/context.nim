@@ -136,7 +136,8 @@ proc setContentType*(ctx: Context, fileName: string) =
 
 proc startChunking*(ctx: Context) =
   ## Allows you to start sending [chunks](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Transfer-Encoding#chunked_encoding) back to the client.
-  ## Use this if streaming a large response to the client
+  ## Use this if streaming a large response to the client.
+  ## Make sure the content type header is set before this
   ctx.setHeader("Transfer-Encoding", "chunked")
   ctx.startStreaming()
 

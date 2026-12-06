@@ -1,4 +1,4 @@
-import pkg/[httpx, casserole]
+import pkg/[powpow, casserole]
 import std/[
   strtabs,
   httpcore,
@@ -25,13 +25,15 @@ type
     ## Contains all info about the request including the response
     handled*: bool
     response: Response
-    request: Request
+    request: HttpRequest
+    internalResponse: HttpResponse
     pathParams*: StringTableRef
     queryParams*: StringTableRef
     data: seq[RootRef]
     # Keep some info from the request or else we will run into issues
-    # if we just to access it after httpx has forgotten about it
-    httpMethod*: HTTPMethod
+    # if we just to access it after httpx has forgotten about it.
+    # Probs not needed now on powpow?
+    httpMethod*: httpcore.HTTPMethod
     url*: URI
 
   UseResponse* = object of RootEffect
@@ -142,7 +144,12 @@ proc newResponse*(): Response =
     body: ""
   )
 
-proc newContext*(req: Request): Context {.inline.}=
+proc extractEncodedParams(input: sink string, table: var StringTableRef) {.inline.} =
+  ## Extracts the parameters into a table
+  for (key, value) in decodeQuery(input):
+    table[key] = value
+
+proc newContext*(req: HttpRequest, res: HttpResponse): Context {.inline.}=
   ## Creates a new context
   result = Context(
     handled: false,
@@ -150,9 +157,11 @@ proc newContext*(req: Request): Context {.inline.}=
     response: newResponse(),
     pathParams: newStringTable(),
     queryParams: newStringTable(),
-    httpMethod: req.httpMethod.get()
+    internalResponse: res,
+    httpMethod: httpcore.HttpMethod(req.httpMethod.ord)
   )
-  req.path.get().parseUri(result.url)
+  extractEncodedParams(req.getQuery(), result.queryParams)
+  req.getPath().parseUri(result.url)
 
 
 func allowsBody*(ctx: Context): bool {.inline.} =
@@ -161,39 +170,45 @@ func allowsBody*(ctx: Context): bool {.inline.} =
 
 proc closed*(ctx: Context): bool {.inline.} =
   ## Returns true if the client has disconnected from the server
-  result = ctx.request.closed
+  result = ctx.request.getConnectionClose()
+
+proc headers(resp: HttpResponse, headers: Httpheaders): HttpResponse =
+  result = resp
+  if headers != nil:
+    for key, value in headers:
+      result = result.header(key, value)
+
+proc formResponse(ctx: Context): HttpResponse =
+  ## Adds headers and status into a response
+  result = ctx.internalResponse
+    .status(ctx.response.code)
+    .headers(ctx.response.headers)
 
 proc respond*(ctx: Context, contentLength = none(int)) =
   ## Responds to a request by sending info currently in the context
-  ctx.request.send(
-      body = ctx.response.body,
-      code = ctx.response.code,
-      contentLength = contentLength,
-      headers = ctx.response.headers.toString()
-  )
+  var resp = ctx.formResponse()
+  if Some(length) ?== contentLength:
+    resp = resp.header("Content-Length", $length)
+  resp.send(ctx.response.body)
 
 proc send*(ctx: Context, body: sink string, code: HttpCode, extraHeaders: HttpHeaders = nil) =
     ## Responds to a context and overwrites the status code.
     ## If responding to a `HEAD` or `OPTIONS` request then the body isn't send (But the `Content-Length` is set)
     assert not ctx.handled, "Response has already been sent"
-    ctx.response.code = code
-    ctx.request.send(
-        body = if ctx.allowsBody: body else: "",
-        code = ctx.response.code,
-        headers = (ctx.response.headers & extraHeaders).toString(),
-        contentLength = some(body.len) # Pass seperately so HEAD requests still have length
-    )
+    ctx.formResponse()
+      .headers(extraHeaders)
+      .send(body)
     ctx.handled = true
 
 proc optBody*(ctx: Context): Option[string] {.inline, raises: [].} =
     ## Returns the request body from the request
-    try: ctx.request.body except IOSelectorsException, ValueError: none(string)
+    some ctx.request.getBodyString()
 
 proc headers*(ctx: Context): HttpHeaders {.raises: [].} =
   ## Returns Headers for a request
   try:
-    ctx.request.headers.get(newHttpHeaders())
-  except KeyError, IOSelectorsException:
+    ctx.request.getHeaders()
+  except KeyError:
     newHttpHeaders()
 
 proc ip*(ctx: Context, useForwarded = false): IpAddress =
@@ -207,7 +222,7 @@ proc ip*(ctx: Context, useForwarded = false): IpAddress =
   ## Returns the first (leftmost) IP from forwarded headers,
   ## or falls back to the request's IP address if no forwarded header is present.
   # Just default to the direct IP of whats connecting to us
-  var ipVal = ctx.request.ip()
+  var ipVal = ctx.request.getClientIp()
 
   if useForwarded:
     block finding:
@@ -244,4 +259,4 @@ proc sendPartial*(ctx: Context, data: sink string) {.inline.} =
   ## So that the client has recieved headers and status code.
   when not defined(release):
     assert ctx.handled, "You haven't started the response yet"
-  ctx.request.unsafeSend(data)
+  # ctx.request.unsafeSend(data)

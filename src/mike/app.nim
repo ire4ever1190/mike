@@ -1,6 +1,8 @@
 import router, context, common, errors, ctxhooks, dispatchTable, pragmas, macroutils
 import helpers
 
+import powpow except HttpError
+
 import std/[httpcore, macros, options, asyncdispatch, parseutils, strtabs, cpuinfo, sugar, strutils, atomics]
 
 import httpx
@@ -87,31 +89,14 @@ proc initApp*(): App =
   result = App(hooks: LifeCycleHooks())
   result.handle(Exception, defaultExceptionHandler)
 
-func getPathAndQuery(url: sink string): tuple[path, query: string] {.inline.} =
-  ## Returns the path and query string from a url
-  let pathLength = url.parseUntil(result.path, '?')
-  # Add query string that comes after
-  if pathLength != url.len():
-      result.query = url[pathLength + 1 .. ^1]
-
-proc extractEncodedParams(input: sink string, table: var StringTableRef) {.inline.} =
-  ## Extracts the parameters into a table
-  for (key, value) in common.decodeQuery(input):
-    table[key] = value
-
-proc makeOnRequest(app: App): OnRequest {.inline.} =
-  proc onRequest(req: Request): Future[void] {.async.} =
+proc makeOnRequest(app: App): auto {.inline.} =
+  proc onRequest(req: HttpRequest, res: HttpResponse): Future[void] {.async.} =
     ## Handles running the requests
     {.gcsafe.}:
-      if req.path.isNone() or req.httpMethod.isNone():
-        req.send("This request is malformed", Http400)
-        return
-
       # Get intial data from the request. Build our internal context object
       let
-        ctx = req.newContext()
-        (path, query) = req.path.unsafeGet().getPathAndQuery()
-      extractEncodedParams(query, ctx.queryParams)
+        ctx = req.newContext(res)
+        path = req.getPath()
 
       for handler in app.hooks.beforeEach:
         await handler(ctx)
@@ -119,7 +104,7 @@ proc makeOnRequest(app: App): OnRequest {.inline.} =
       # Go through every possible route and find the ones that match. We need
       # to track if main is found so that we know if the main handler has ran or not
       var foundMain = false
-      for (main, routeResult) in app.router.route(req.httpMethod.unsafeGet(), path):
+      for (main, routeResult) in app.router.route(ctx.httpMethod, path):
         ctx.pathParams = routeResult.pathParams
         foundMain = main
         # Run the future then manually handle any error
@@ -153,7 +138,7 @@ proc makeOnRequest(app: App): OnRequest {.inline.} =
 
   return onRequest
 
-proc internalMap(mapp; verbs: set[HttpMethod], path: string, position: HandlerPos, handler: AsyncHandler) =
+proc internalMap(mapp; verbs: set[httpcore.HttpMethod], path: string, position: HandlerPos, handler: AsyncHandler) =
   ## Internal function for mapping a handler into the [App]. This is called after a handler
   ## has been transformed via our [placeholdermacro]
   mapp.router.map(verbs, path, handler, position)
@@ -239,16 +224,16 @@ macro wrapProc(path: static[string], x: proc): AsyncHandler =
     )
   )
 
-template map*[P: proc](mapp; verbs: set[HttpMethod], path: string, position: HandlerPos, handler: P) =
+template map*[P: proc](mapp; verbs: set[httpcore.HttpMethod], path: string, position: HandlerPos, handler: P) =
   ## Low level function for adding a handler into the router. Handler gets transformed
   ## According to parameters/return
   mapp.internalMap(verbs, path, position, wrapProc(path, handler))
 
-template map*(mapp; verbs: set[HttpMethod], path: string, position: HandlerPos, handler: AsyncHandler) =
+template map*(mapp; verbs: set[httpcore.HttpMethod], path: string, position: HandlerPos, handler: AsyncHandler) =
   ## Optimised version of `map` that doesn't wrap the proc since its already an [AsyncHandler]
   mapp.internalMap(verbs, path, position, handler)
 
-template map*[P: proc](mapp; verbs: set[HttpMethod], path: string, handler: P) =
+template map*[P: proc](mapp; verbs: set[httpcore.HttpMethod], path: string, handler: P) =
   ## Like [map(mapp, verbs, path, position, handler)] except it defaults to a normal handler
   mapp.map(verbs, path, Middle, handler)
 
@@ -256,7 +241,7 @@ macro addHelperMappers(): untyped =
   ## Generates mappings to map routes easier e.g. `http.get(...)` instead of `http.map(...)`
   result = newStmtList()
   for position in HandlerPos:
-    for meth in HttpMethod:
+    for meth in httpcore.HttpMethod:
       let methName = if position == Middle: toLowerAscii($meth) else: toLowerAscii($meth).capitalizeAscii()
       let name = ident($position & methName)
       result.add quote do:
@@ -294,15 +279,17 @@ proc setup(app: var App, port: int, threads: Natural, bindAddr: string): Setting
       startup = startup(app)
   )
 
-proc run*(app: var App, port: int = 8080, threads: Natural = 0, bindAddr: string = "0.0.0.0") {.gcsafe.} =
-  ## Starts the server, should be called after you have added all your routes
-  let settings = app.setup(port, threads, bindAddr)
-  run(makeOnRequest(app), settings)
 
 proc runAsync*(app: var App, port: int = 8080, threads: Natural = 0, bindAddr: string = "0.0.0.0"): Future[void] {.gcsafe.} =
   ## Starts the server in the background, useful for spawning a test server or integration with other async procs
-  let settings = app.setup(port, threads, bindAddr)
-  runAsync(makeOnRequest(app), settings)
+  {.gcsafe.}:
+    let server = newAsyncHttpServer()
+    # let settings = app.setup(port, threads, bindAddr)
+    server.startAsync(makeOnRequest(app), Port(port))
+
+proc run*(app: var App, port: int = 8080, threads: Natural = 0, bindAddr: string = "0.0.0.0") {.gcsafe.} =
+  ## Starts the server, should be called after you have added all your routes
+  waitFor app.runAsync(port, threads, bindAddr)
 
 
 export ctxhooks

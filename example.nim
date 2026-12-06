@@ -16,7 +16,7 @@ http.post("/hello") do (names: Json[seq[string]]) -> string:
     echo name
   "OK"
 
-http.get("/shutdown"):
+http.get("/shutdown") do ():
   quit 0
 
 #
