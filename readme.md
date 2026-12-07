@@ -1,5 +1,7 @@
 
 [![Tests](https://github.com/ire4ever1190/mike/actions/workflows/main.yml/badge.svg?branch=master)](https://github.com/ire4ever1190/mike/actions/workflows/main.yml)
+[![Web Frameworks Benchmark](https://web-frameworks-benchmark.vercel.app/frameworks/nim/mike/badge.svg)](https://web-frameworks-benchmark.vercel.app/frameworks/nim/mike/)
+[![Web Frameworks Benchmark](https://web-frameworks-benchmark.vercel.app/frameworks/nim/mike/badge-language.svg)](https://web-frameworks-benchmark.vercel.app/frameworks/nim/mike/)
 
 [Docs](https://ire4ever1190.github.io/mike/stable/mike.html)
 
