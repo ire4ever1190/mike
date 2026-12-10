@@ -14,6 +14,7 @@ skipFiles = @["benchmark.nim"]
 requires "nim >= 2.2.4"
 requires "zippy >= 0.10.3"
 requires "httpx >= 0.3.8"
+requires "powpow >= 0.2.9"
 requires "chronicles >= 0.12.0"
 requires "https://github.com/ire4ever1190/casserole >= 0.3.0"
 requires "https://github.com/ire4ever1190/nort >= 0.4.1"
