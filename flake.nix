@@ -2,9 +2,10 @@
   description = "Easy micro webframework";
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-26.11/nixexprs.tar.xz";
+    topiary-nim.url = "github:ire4ever1190/topiary-nim";
   };
   outputs =
-    { self, ... }@inputs:
+    { self, topiary-nim, ... }@inputs:
     let
       supportedSystems = [
         "x86_64-linux" # 64-bit Intel/AMD Linux
@@ -33,6 +34,7 @@
               openssl
               nim
               nimble
+              topiary-nim.packages.${system}.default
             ];
           };
         }

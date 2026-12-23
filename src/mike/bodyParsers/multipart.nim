@@ -15,11 +15,9 @@ import ../types/mediaTypes
 ## Contains implementation and helpers for getting multipart form data from a context
 ##
 
-
-type
-  MultipartValue* = object
-    name*, value*: string
-    params*: StringTableRef
+type MultipartValue* = object
+  name*, value*: string
+  params*: StringTableRef
 
 # Have some type safe getters for certain parameters
 

@@ -7,7 +7,6 @@ import pkg/casserole
 import std/[tables, strformat]
 export tables
 
-
 type
   MediaType* = object
     ## This stores a media type e.g. `application/json`
@@ -21,17 +20,16 @@ let grammar = block:
   let
     paramValue = +(not e({'=', ';'}) * dot())
     # Simple `key=value`
-    param = paramValue$key * -e('=') * paramValue$value
+    param = paramValue $ key * -e('=') * paramValue $ value
     parameters = *(-e(';') * ?ws * param * ?ws)
-    family = dot().until(e'/')
-    subtype = dot().until(e';')
+    family = dot().until(e '/')
+    subtype = dot().until(e ';')
   #kind/subkind; key=value
-  let gram = family$kind * e('/') * subtype$subkind * parameters$parameters
+  let gram = family $ kind * e('/') * subtype $ subkind * parameters $ parameters
 
   # Map it into a better type
   gram.map() do (inp: tuple[kind, subkind: string, parameters: seq[(string, string)]]) -> MediaType:
     MediaType(family: inp.kind, subtype: inp.subkind, params: inp.parameters.toTable())
-
 
 func initMediaType*(inp: string): MediaType =
   ## Parses a media type from an input string

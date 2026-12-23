@@ -23,10 +23,9 @@ http.get("/shutdown"):
 # Custom data
 #
 
-type
-  Person = ref object of RootObj
-    name: string
-    age: int
+type Person = ref object of RootObj
+  name: string
+  age: int
 
 http.beforeGet("/person/:name/:age") do (ctx: Context, name: string, age: int):
   ctx &= Person(
@@ -36,6 +35,5 @@ http.beforeGet("/person/:name/:age") do (ctx: Context, name: string, age: int):
 
 http.get("/person/:name/:age") do (person: Data[Person]) -> string:
   fmt"Hello {person.name} aged {person.age}"
-
 
 http.run()

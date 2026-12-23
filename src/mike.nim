@@ -18,10 +18,9 @@ import mike/[
   sse
 ]
 
-
 import mike/bodyParsers/[
-    form,
-    multipart
+  form,
+  multipart
 ]
 
 import httpx
@@ -65,7 +64,7 @@ runnableExamples:
   "/something" -> afterGet:
     echo "Handler that runs after main handler"
 
-##[
+  ##[
   Paths can be more than static and can allow for parameters or wildcards
 
   - `:param`: Matches a part and stores in param
@@ -92,7 +91,7 @@ runnableExamples:
 
   "/file/^path" -> get:
     await ctx.sendFile ctx.pathParams["path"]
-##[
+  ##[
   You can also assign multiple verbs to the one route in the declaration by putting them in brackets. If you want it to run for every verb then
   use `any` as the verb
 ]##
@@ -103,7 +102,7 @@ runnableExamples:
   "/multihandler" -> before[post, get]:
     ctx.send "This is running before the example given before"
 
-##[
+  ##[
   ## Parameters
 
   Routes can also have parameters which allow you to change the name of the implicit `ctx` variable but also to add type safety
@@ -116,7 +115,7 @@ runnableExamples:
   "/" -> get(notCtx: Context):
     notCtx.send "Hello world"
 
-##[
+  ##[
   Type safe parameters are done with request hooks which are [described in more depth here](mike/ctxhooks.html) but we will also
   go over basic usage here. The parameters are specified like normal parameters in Nim and call a function relating to the type
   when the route is matched. There are hooks for headers, path parameters, query parameters, etc built into Mike but you can easily create
@@ -139,7 +138,7 @@ runnableExamples:
   "/search" -> get(query: Query[Option[string]]):
     let queryVal = query.get("everything")
 
-##[
+  ##[
   # Context
 
   The variable `ctx` seen in the examples is an implicit variable of type [Context](mike/context.html#Context) and is used for both forming
@@ -159,10 +158,9 @@ runnableExamples:
     # Headers can have multiple values associated with them
     ctx.addHeader("key", "Another value")
 
-  type
-    Person = object
-      name: string
-      age: int
+  type Person = object
+    name: string
+    age: int
 
   "/json" -> get:
     let resp = Person(name: "John Doe", age: 42)
@@ -170,9 +168,9 @@ runnableExamples:
     # which means you can either send the JSON or just add it to the
     # response while you add other stuff
     ctx.json = resp # This just sets the response but doesn't send it
-    ctx.send(resp)  # This sends the response which means you are done
+    ctx.send(resp) # This sends the response which means you are done
     # Both cases have correct headers set
-##[
+  ##[
   See helpers for full list of the functions available
 
   ## Receiving
@@ -184,17 +182,16 @@ runnableExamples:
 
   "/anything" -> post:
     echo "The client has sent ", ctx.body
-  type
-    Person = object
-      name: string
-      age: int
+  type Person = object
+    name: string
+    age: int
 
   "/json" -> post:
     let json: JsonNode = ctx.json
     # There is also a helper for converting it
     let person = ctx.json(Person)
 
-##[
+  ##[
   ## Custom data
 
   To allow passing data through all of a context handlers (before - main - after) Mike has a feature called Custom data
@@ -225,7 +222,7 @@ runnableExamples:
     else:
       echo "Spying on every pixel the user looks at"
 
-##[
+  ##[
   # Error handling
 
 

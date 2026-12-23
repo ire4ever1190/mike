@@ -10,10 +10,10 @@ import errors
 import ./app
 
 import std/[
-    macros,
-    asyncdispatch,
-    options,
-    json,
+  macros,
+  asyncdispatch,
+  options,
+  json,
 ]
 
 ##[
@@ -25,7 +25,7 @@ runnableExamples:
 
   "/" -> get:
     ctx.send("Hello world")
-##[
+  ##[
   The path can contain special characters to perform more advanced routing. Some examples of this are
 
   - `"/item/:id"` will match `"/item/9"` and `"/item/hello"` but not `"/item/hello/test"`
@@ -38,51 +38,51 @@ var http* = initApp()
   ## Global app instance that we map everything to
 
 macro addMiddleware*(path: static[string], verb: static[HttpMethod], pos: static[HandlerPos], handler: AsyncHandler) =
-    ## Adds a middleware to a path
-    ## `handType` can be either Pre or Post
-    ## This is meant for adding plugins using procs, not adding blocks of code
-    # This is different from addHandler since this injects a call
-    # to get the ctxKind without the user having to explicitly say
-    doAssert pos in {Pre, Post}, "Middleware must be pre or post"
-    # Get the type of the context parameter
+  ## Adds a middleware to a path
+  ## `handType` can be either Pre or Post
+  ## This is meant for adding plugins using procs, not adding blocks of code
+  # This is different from addHandler since this injects a call
+  # to get the ctxKind without the user having to explicitly say
+  doAssert pos in {Pre, Post}, "Middleware must be pre or post"
+  # Get the type of the context parameter
 
-    result = quote do:
-        http.map({HttpMethod(`verb`)}, `path`, HandlerType(`pos`), `handler`)
+  result = quote do:
+    http.map({HttpMethod(`verb`)}, `path`, HandlerType(`pos`), `handler`)
 
 macro `->`*(path: static[string], info: untyped, body: untyped): untyped =
-    ## Defines the operator used to create a handler
-    runnableExamples:
-      # | The path
-      # v
-      "/path" -> get: # <-- info section
-        # -- Everything after this point is the body
-        echo "hello"
-    #==#
-    let info = getHandlerInfo(path, info, body)
+  ## Defines the operator used to create a handler
+  runnableExamples:
+    # | The path
+    # v
+    "/path" -> get: # <-- info section
+      # -- Everything after this point is the body
+      echo "hello"
+  #==#
+  let info = getHandlerInfo(path, info, body)
 
-    # Build list of parameters from the info
-    var params = @[
-      parseExpr"Future[string]"
-    ]
-    for (name, kind) in info.params:
-      params &= newIdentDefs(name, kind)
+  # Build list of parameters from the info
+  var params = @[
+    parseExpr"Future[string]"
+  ]
+  for (name, kind) in info.params:
+    params &= newIdentDefs(name, kind)
 
-    # Add the default Context param
-    params &= newIdentDefs(ident "ctx", bindSym"Context")
+  # Add the default Context param
+  params &= newIdentDefs(ident "ctx", bindSym"Context")
 
-    let prc = newProc(
-      params=params,
-      body = body,
-      pragmas = nnkPragma.newTree(ident"async")
-    )
+  let prc = newProc(
+    params = params,
+    body = body,
+    pragmas = nnkPragma.newTree(ident"async")
+  )
 
-    let
-      verbs = info.verbs
-      pos = info.pos
-      httpSym = bindSym"http"
+  let
+    verbs = info.verbs
+    pos = info.pos
+    httpSym = bindSym"http"
 
-    result = quote do:
-      `httpSym`.map(`verbs`, `path`, `pos`, `prc`)
+  result = quote do:
+    `httpSym`.map(`verbs`, `path`, `pos`, `prc`)
 
 macro `->`*(error: typedesc[CatchableError], info, body: untyped) =
   ## Used to handle an exception. This is used to override the
@@ -109,21 +109,21 @@ macro `->`*(error: typedesc[CatchableError], info, body: untyped) =
     ctxIdent = ident"ctx"
 
   let handler = newProc(
-      params = @[
-        newEmptyNode(),
-        newIdentDefs(errIdent, nnkRefTy.newTree(error)),
-        newIdentDefs(ctxIdent, bindSym"Context")
-      ],
-      body = body,
-      pragmas = nnkPragma.newTree(ident"async")
-    )
+    params = @[
+      newEmptyNode(),
+      newIdentDefs(errIdent, nnkRefTy.newTree(error)),
+      newIdentDefs(ctxIdent, bindSym"Context")
+    ],
+    body = body,
+    pragmas = nnkPragma.newTree(ident"async")
+  )
   result = newCall(bindSym"handle", httpSym, error, handler)
 
 proc run*(port: int = 8080, threads: Natural = 0, bindAddr: string = "0.0.0.0") {.gcsafe.} =
-    ## Starts the server, should be called after you have added all your routes
-    bind http
-    {.gcsafe.}:
-      run(http, port, threads, bindAddr)
+  ## Starts the server, should be called after you have added all your routes
+  bind http
+  {.gcsafe.}:
+    run(http, port, threads, bindAddr)
 
 export asyncdispatch
 export ctxhooks # Needed for examples

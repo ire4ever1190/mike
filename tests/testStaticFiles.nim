@@ -2,10 +2,8 @@ import mike
 import unittest, os
 import utils
 
-
 servePublic("tests/public", "static", staticFiles = true)
 runServerInBackground()
-
 
 suite "Static files":
   let

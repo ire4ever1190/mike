@@ -27,14 +27,12 @@ proc send*(ctx: Context, json: sink JsonNode, code = Http200, extraHeaders: Http
   ## Responds with JSON to the client. Automatically sets the **Content-Type** header to `"application/json"`
   ctx.response.headers["Content-Type"] = "application/json"
   ctx.send(
-    body = $ json,
+    body = $json,
     code,
     extraHeaders = extraHeaders
   )
 
-
-proc send*[T: object | ref object | array | seq | set](ctx: Context, obj: sink T,
-                                                       code = Http200, extraHeaders: HttpHeaders = nil) {.inline.} =
+proc send*[T: object | ref object | array | seq | set](ctx: Context, obj: sink T, code = Http200, extraHeaders: HttpHeaders = nil) {.inline.} =
   ## Responds to a context in json format with obj `T`.
   ## Automatically sets the **Content-Type** header to `"application/json"`
   ctx.send(obj.toJson(), code, extraHeaders)
@@ -45,13 +43,13 @@ proc send*(ctx: Context, prob: ProblemResponse, extraHeaders: HttpHeaders = nil)
   ctx.send(prob, prob.status, extraHeaders)
 
 proc send*(ctx: Context, body: sink string, extraHeaders: HttpHeaders = nil) =
-    ## Responds to a context with `body` and does not overwrite
-    ## the current status code
-    ctx.send(
-        body,
-        ctx.response.code,
-        extraHeaders = extraHeaders
-    )
+  ## Responds to a context with `body` and does not overwrite
+  ## the current status code
+  ctx.send(
+    body,
+    ctx.response.code,
+    extraHeaders = extraHeaders
+  )
 
 proc send*(ctx: Context, code: HttpCode, extraHeaders: HttpHeaders = nil) =
   ## Responds with just a status code. Ignores the current response body
@@ -69,8 +67,7 @@ let mimeDB = newMimeTypes()
 
 const compressionString: array[CompressedDataFormat, string] = ["detect", "zlib", "gzip", "deflate"]
 
-proc sendCompressed*(ctx: Context, body: sink string, compression: CompressedDataFormat,
-                     code = Http200, extraHeaders: HttpHeaders = nil) =
+proc sendCompressed*(ctx: Context, body: sink string, compression: CompressedDataFormat, code = Http200, extraHeaders: HttpHeaders = nil) =
   ## Sends **body** but compresses it with [compression](https://nimdocs.com/treeform/zippy/zippy/common.html#CompressedDataFormat).
   ## Currently only `dfGzip` and `dfDeflate` are supported. Compresses even if the client doesn't say they support the compression
   ctx.setHeader("Content-Encoding", compressionString[compression])
@@ -171,89 +168,88 @@ proc requestRange*(ctx: Context): tuple[start, finish: Option[int]] =
     if intLength != 0:
       result.finish = some intVal
 
-proc sendFile*(ctx: Context, filename: string, dir = ".", headers: HttpHeaders = nil,
-               downloadName = "", charset = "utf-8", bufsize = 4096, allowRanges = false) {.async.} =
-    ## Responds to a context with a file.
-    ##
-    ## * **allowRanges**: Whether to support [range requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Range_requests). Only use
-    ##                  this if there is little processing before sending the file
-    ## * **dir**: Base directory. Does not allow accessing files from outside of this folder
-    # Implementation was based on staticFileResponse in https://github.com/planety/prologue/blob/devel/src/prologue/core/context.nim
-    let filePath = dir / filename
-    if not filePath.fileExists:
-        raise newNotFoundError(filename & " cannot be found")
+proc sendFile*(ctx: Context, filename: string, dir = ".", headers: HttpHeaders = nil, downloadName = "", charset = "utf-8", bufsize = 4096, allowRanges = false) {.async.} =
+  ## Responds to a context with a file.
+  ##
+  ## * **allowRanges**: Whether to support [range requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Range_requests). Only use
+  ##                  this if there is little processing before sending the file
+  ## * **dir**: Base directory. Does not allow accessing files from outside of this folder
+  # Implementation was based on staticFileResponse in https://github.com/planety/prologue/blob/devel/src/prologue/core/context.nim
+  let filePath = dir / filename
+  if not filePath.fileExists:
+    raise newNotFoundError(filename & " cannot be found")
 
-    # Check user can read the file and user isn't trying to escape to another folder'
-    if fpUserRead notin filePath.getFilePermissions() or not filePath.isRelativeTo(dir):
-        raise newForbiddenError("You are unauthorised to access this file")
+  # Check user can read the file and user isn't trying to escape to another folder'
+  if fpUserRead notin filePath.getFilePermissions() or not filePath.isRelativeTo(dir):
+    raise newForbiddenError("You are unauthorised to access this file")
 
-    if downloadName != "":
-      ctx.setHeader("Content-Disposition", "inline;filename=" & filename)
+  if downloadName != "":
+    ctx.setHeader("Content-Disposition", "inline;filename=" & filename)
 
-    let info = getFileInfo(filePath)
-    if not ctx.beenModified(info.lastWriteTime.utc()):
-      # Return 304 if the file hasn't been modified since the client says they last got it
-      ctx.send("", Http304)
-      return
+  let info = getFileInfo(filePath)
+  if not ctx.beenModified(info.lastWriteTime.utc()):
+    # Return 304 if the file hasn't been modified since the client says they last got it
+    ctx.send("", Http304)
+    return
 
-    ctx.setHeader("Accept-Ranges", if allowRanges: "bytes" else: "none")
+  ctx.setHeader("Accept-Ranges", if allowRanges: "bytes" else: "none")
 
-    ctx.setHeader("Last-Modified", info.lastWriteTime.inZone(utc()).format(httpDateFormat))
-    ctx.setContentType(filePath)
+  ctx.setHeader("Last-Modified", info.lastWriteTime.inZone(utc()).format(httpDateFormat))
+  ctx.setContentType(filePath)
 
-    # We try to support range based request. But if we can't parse correctly (Like a multirange request)
-    # we simply ignore and return 200
-    if allowRanges and ctx.hasHeader("Range"):
-      let (start, finish) = ctx.requestRange
-      if start.isSome or finish.isSome:
-        let file = openAsync(filePath, fmRead)
-        defer: close file
-        let
-          fileSize = file.getFileSize().int
-          startByte = start.get(fileSize - finish.get(0))
-          finishByte = if start.isSome: finish.get(fileSize - 1) else: fileSize - 1
-          size = (finishByte - startByte) + 1 # We have +1 here since it is inclusive of the first byte
-
-        if finishByte > fileSize or size <= 0:
-          raise newRangeNotSatisfiableError(fmt"Range is invalid (start: {startByte}, end: {finishByte}, fileSize: {fileSize})")
-        file.setFilePos(startByte)
-
-        ctx.status = Http206
-        ctx.setHeader("Content-Range", fmt"bytes {startByte}-{finishByte}/{file.getFileSize()}")
-        ctx.startStreaming(some size)
-        if ctx.httpMethod == HttpHead:
-          return
-        # We already have the file open so might as well stream everything
-        var read = 0
-        while not ctx.closed and read < size:
-          let readSize = min((size - read), bufsize)
-          read += readSize
-          ctx.sendPartial(await file.read(readSize))
-        return
-    # If not doing range request then check if we need to stream file or not.
-    # We want to not stream for small files so that we can compress them.
-    if info.size >= maxReadAllBytes:
-      # NOTE: Don't know how to partially use zippy so we don't support compression
-      # if streaming the file
-      ctx.startStreaming(some info.size.int)
-      # Start streaming the file
-      if ctx.httpMethod == HttpHead:
-        return
+  # We try to support range based request. But if we can't parse correctly (Like a multirange request)
+  # we simply ignore and return 200
+  if allowRanges and ctx.hasHeader("Range"):
+    let (start, finish) = ctx.requestRange
+    if start.isSome or finish.isSome:
       let file = openAsync(filePath, fmRead)
       defer: close file
-      while not ctx.closed:
-        let buffer = await file.read(bufsize)
-        if buffer == "": # Empty means end of file
-          break
-        ctx.sendPartial(buffer)
+      let
+        fileSize = file.getFileSize().int
+        startByte = start.get(fileSize - finish.get(0))
+        finishByte = if start.isSome: finish.get(fileSize - 1) else: fileSize - 1
+        size = (finishByte - startByte) + 1 # We have +1 here since it is inclusive of the first byte
+
+      if finishByte > fileSize or size <= 0:
+        raise newRangeNotSatisfiableError(fmt"Range is invalid (start: {startByte}, end: {finishByte}, fileSize: {fileSize})")
+      file.setFilePos(startByte)
+
+      ctx.status = Http206
+      ctx.setHeader("Content-Range", fmt"bytes {startByte}-{finishByte}/{file.getFileSize()}")
+      ctx.startStreaming(some size)
+      if ctx.httpMethod == HttpHead:
+        return
+      # We already have the file open so might as well stream everything
+      var read = 0
+      while not ctx.closed and read < size:
+        let readSize = min((size - read), bufsize)
+        read += readSize
+        ctx.sendPartial(await file.read(readSize))
+      return
+  # If not doing range request then check if we need to stream file or not.
+  # We want to not stream for small files so that we can compress them.
+  if info.size >= maxReadAllBytes:
+    # NOTE: Don't know how to partially use zippy so we don't support compression
+    # if streaming the file
+    ctx.startStreaming(some info.size.int)
+    # Start streaming the file
+    if ctx.httpMethod == HttpHead:
+      return
+    let file = openAsync(filePath, fmRead)
+    defer: close file
+    while not ctx.closed:
+      let buffer = await file.read(bufsize)
+      if buffer == "": # Empty means end of file
+        break
+      ctx.sendPartial(buffer)
+  else:
+    let compression = ctx.supportedCompression
+    if compression.isSome():
+      ctx.sendCompressed(filePath.readFile(), compression.get())
+    elif ctx.httpMethod == HttpHead:
+      # They don't support compression. But we can still send the filesize
+      # without needing to open the file
+      ctx.respond(some info.size.int)
     else:
-      let compression = ctx.supportedCompression
-      if compression.isSome():
-        ctx.sendCompressed(filePath.readFile(), compression.get())
-      elif ctx.httpMethod == HttpHead:
-        # They don't support compression. But we can still send the filesize
-        # without needing to open the file
-        ctx.respond(some info.size.int)
-      else:
-        ctx.send(filePath.readFile())
-    ctx.handled = true
+      ctx.send(filePath.readFile())
+  ctx.handled = true

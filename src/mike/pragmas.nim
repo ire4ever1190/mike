@@ -6,4 +6,3 @@ template name*(useName: string) {.pragma.}
   ## proc getIds(auth {.name: "Authorization".}: Header[string]) =
   ##   # Will get the `auth` header using the `Authorization` key
   ## ```
-
