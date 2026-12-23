@@ -70,8 +70,6 @@ proc add*[T: RootRef](ctx: Context, data: T) =
   assert T notin ctx, $T & " has already been set for the context"
   ctx.data &= data
 
-
-
 proc replace*[T: RootRef](ctx: Context, data: T) =
   ## Replaces `data` in context if its found. Adds normally if not found
   var found = false
@@ -86,10 +84,9 @@ proc `[]`*[T: RootRef](ctx: Context, _: typedesc[T]): T =
   ## Gets the value of custom data stored in a context
   runnableExamples:
     import mike
-    type
-      Account = ref object of RootObj
-        balance: int
-        id: string
+    type Account = ref object of RootObj
+      balance: int
+      id: string
 
     "/^path" -> beforeGet:
       if ctx.hasHeader("accountID"):
@@ -116,10 +113,9 @@ proc `[]`*[T: Option[ref object]](ctx: Context, _: typedesc[T]): T =
   ## cannot be found then `none(T)` is returned
   runnableExamples:
     import mike
-    type
-      Account = ref object of RootObj
-        balance: int
-        id: string
+    type Account = ref object of RootObj
+      balance: int
+      id: string
 
     # There are no before handlers to add the data so it
     # will always return none
@@ -138,11 +134,11 @@ proc newResponse*(): Response =
   ## Creates a new response
   result = Response(
     code: Http200,
-    headers: newHttpHeaders(titleCase=true),
+    headers: newHttpHeaders(titleCase = true),
     body: ""
   )
 
-proc newContext*(req: Request): Context {.inline.}=
+proc newContext*(req: Request): Context {.inline.} =
   ## Creates a new context
   result = Context(
     handled: false,
@@ -153,7 +149,6 @@ proc newContext*(req: Request): Context {.inline.}=
     httpMethod: req.httpMethod.get()
   )
   req.path.get().parseUri(result.url)
-
 
 func allowsBody*(ctx: Context): bool {.inline.} =
   ## Returns true if the request allows a body to be sent
@@ -166,28 +161,28 @@ proc closed*(ctx: Context): bool {.inline.} =
 proc respond*(ctx: Context, contentLength = none(int)) =
   ## Responds to a request by sending info currently in the context
   ctx.request.send(
-      body = ctx.response.body,
-      code = ctx.response.code,
-      contentLength = contentLength,
-      headers = ctx.response.headers.toString()
+    body = ctx.response.body,
+    code = ctx.response.code,
+    contentLength = contentLength,
+    headers = ctx.response.headers.toString()
   )
 
 proc send*(ctx: Context, body: sink string, code: HttpCode, extraHeaders: HttpHeaders = nil) =
-    ## Responds to a context and overwrites the status code.
-    ## If responding to a `HEAD` or `OPTIONS` request then the body isn't send (But the `Content-Length` is set)
-    assert not ctx.handled, "Response has already been sent"
-    ctx.response.code = code
-    ctx.request.send(
-        body = if ctx.allowsBody: body else: "",
-        code = ctx.response.code,
-        headers = (ctx.response.headers & extraHeaders).toString(),
-        contentLength = some(body.len) # Pass seperately so HEAD requests still have length
-    )
-    ctx.handled = true
+  ## Responds to a context and overwrites the status code.
+  ## If responding to a `HEAD` or `OPTIONS` request then the body isn't send (But the `Content-Length` is set)
+  assert not ctx.handled, "Response has already been sent"
+  ctx.response.code = code
+  ctx.request.send(
+    body = if ctx.allowsBody: body else: "",
+    code = ctx.response.code,
+    headers = (ctx.response.headers & extraHeaders).toString(),
+    contentLength = some(body.len) # Pass seperately so HEAD requests still have length
+  )
+  ctx.handled = true
 
 proc optBody*(ctx: Context): Option[string] {.inline, raises: [].} =
-    ## Returns the request body from the request
-    try: ctx.request.body except IOSelectorsException, ValueError: none(string)
+  ## Returns the request body from the request
+  try: ctx.request.body except IOSelectorsException, ValueError: none(string)
 
 proc headers*(ctx: Context): HttpHeaders {.raises: [].} =
   ## Returns Headers for a request
@@ -230,7 +225,6 @@ proc ip*(ctx: Context, useForwarded = false): IpAddress =
 
   # Now we parse it into an actual IP
   return ipVal.parseIpAddress()
-
 
 proc startStreaming*(ctx: Context, contentLength = none(int)) {.inline.} =
   ## Sends everything but the body to the client. Allows you to start

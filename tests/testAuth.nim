@@ -79,4 +79,3 @@ suite "Utils":
   test "Error if no Auth header":
     let resp = get("/scheme")
     check resp.code == Http400
-

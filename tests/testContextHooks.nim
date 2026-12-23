@@ -21,7 +21,7 @@ import std/[
 "/headers/1" -> get(something: Header[string]):
   ctx.send something
 
-"/headers/2" ->  get(something: Header[int]):
+"/headers/2" -> get(something: Header[int]):
   ctx.send $something
 
 "/headers/3" -> get(something: Header[Option[int]]):
@@ -33,10 +33,9 @@ import std/[
 "/headers/4" -> get(stuff: Header[seq[string]]):
   ctx.send(stuff.join(", "))
 
-type
-  Person = object
-    name*: string
-    age*: int
+type Person = object
+  name*: string
+  age*: int
 
 "/json/1" -> post(person: Json[Person]):
   ctx.send person
@@ -47,9 +46,8 @@ type
   else:
     ctx.send "No value"
 
-type
-  Auth = ref object of RootObj
-    username, password: string
+type Auth = ref object of RootObj
+  username, password: string
 
 "/data/^_" -> beforeGet(username, password: Header[Option[string]]):
   if username.isSome and password.isSome:
@@ -70,10 +68,9 @@ type
 "/form/1" -> get(person: Form[Person]):
   ctx.send person
 
-type
-  Something = object
-    page: int
-    full: bool
+type Something = object
+  page: int
+  full: bool
 
 "/form/2" -> get(smth: Form[Something]):
   ctx.send $smth.full
@@ -174,12 +171,14 @@ suite "Path params":
   test "URL is decoded":
     check get("/person/me%20test").body == "me test"
 
-
 suite "Header param":
   test "Parse string":
-    check get("/headers/1", {
-      "something": "Hello"
-    }).body == "Hello"
+    check get(
+      "/headers/1",
+      {
+        "something": "Hello"
+      }
+    ).body == "Hello"
 
   test "Missing header":
     let resp = get("/headers/1")
@@ -187,9 +186,12 @@ suite "Header param":
     check resp.errorMsg == "Missing header 'something' in request"
 
   test "Parse int":
-    check get("/headers/2", {
-      "something": "2"
-    }).body == "2"
+    check get(
+      "/headers/2",
+      {
+        "something": "2"
+      }
+    ).body == "2"
 
   test "Option can have missing value":
     let resp = get("/headers/3")
@@ -198,20 +200,26 @@ suite "Header param":
       resp.body == "No value"
 
   test "Option can have value":
-    let resp = get("/headers/3", {
-      "something": "100"
-    })
+    let resp = get(
+      "/headers/3",
+      {
+        "something": "100"
+      }
+    )
     check:
       resp.code == Http200
       resp.body == "Has value: 100"
 
   test "Sequence of values":
-    let resp = get("/headers/4", {
+    let resp = get(
+      "/headers/4",
+      {
         "stuff": "Hello",
         "stuff": "World",
         "other": "Bar",
         "stuff": "foo"
-    })
+      }
+    )
     check resp.body == "Hello, World, foo"
 
 suite "JSON":
@@ -249,7 +257,7 @@ suite "Data":
 suite "Form":
   const personForm = "age=42&name=Foo"
   test "Get form object":
-    check get("/form/1?" & personForm).body.parseJson() == %* {
+    check get("/form/1?" & personForm).body.parseJson() == %*{
       "age": 42,
       "name": "Foo"
     }
@@ -264,7 +272,7 @@ suite "Form":
     check resp.code == Http400
 
   test "Optional object":
-    check get("/form/3?" & personForm).body.parseJson() == %* {
+    check get("/form/3?" & personForm).body.parseJson() == %*{
       "age": 42,
       "name": "Foo"
     }
@@ -303,9 +311,12 @@ suite "Cookie":
 
 suite "Misc":
   test "Changing name of key":
-    check get("/misc/1", {
-      "Authorization": "superSecretPassword"
-    }).body == "superSecretPassword"
+    check get(
+      "/misc/1",
+      {
+        "Authorization": "superSecretPassword"
+      }
+    ).body == "superSecretPassword"
 
   test "Future procs work":
     check get("/misc/3").body == "Hello"

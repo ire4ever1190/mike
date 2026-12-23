@@ -15,7 +15,7 @@ import httpx
 type
   BeforeEachHandler* = AsyncHandler
     ## Handler that runs before every request.
-  AfterEachHandler* =  proc (ctx: Context, err: ref Exception) {.async, gcsafe.}
+  AfterEachHandler* = proc (ctx: Context, err: ref Exception) {.async, gcsafe.}
     ## Handler that runs after every request. If there is an error then the exception
     ## will not be nil
   ThreadStartHook* = proc () {.closure.}
@@ -51,15 +51,19 @@ func noAsyncMsg(input: sink string): string {.inline.} =
 proc defaultExceptionHandler(error: ref Exception, ctx: Context) {.async.} =
   ## Base handler for handling errors
   # If user has already provided an error status then use that
-  let code = if error[] of HttpError: HttpError(error[]).status
-             elif ctx.status.int in 400..599: ctx.status
-             else: Http400
+  let code = if error[] of HttpError:
+      HttpError(error[]).status
+    elif ctx.status.int in 400 .. 599: ctx.status
+    else: Http400
   # Send the details
-  ctx.send(ProblemResponse(
-    kind: $error[].name,
-    detail: error[].msg.noAsyncMsg(),
-    status: code
-  ), code)
+  ctx.send(
+    ProblemResponse(
+      kind: $error[].name,
+      detail: error[].msg.noAsyncMsg(),
+      status: code
+    ),
+    code
+  )
 
 proc handle*[E: Exception](mapp; err: typedesc[E], handler: DispatchMethod[ref E, Context, Future[void]]) =
   ## Adds an exception handler to the app. This handler is then called whenever the exception
@@ -92,7 +96,7 @@ func getPathAndQuery(url: sink string): tuple[path, query: string] {.inline.} =
   let pathLength = url.parseUntil(result.path, '?')
   # Add query string that comes after
   if pathLength != url.len():
-      result.query = url[pathLength + 1 .. ^1]
+    result.query = url[pathLength + 1 .. ^1]
 
 proc extractEncodedParams(input: sink string, table: var StringTableRef) {.inline.} =
   ## Extracts the parameters into a table
@@ -138,12 +142,13 @@ proc makeOnRequest(app: App): OnRequest {.inline.} =
       # Run default 404 handler and drain the context if needed
       if not foundMain and not ctx.handled:
         ctx.handled = false
-        ctx.send(ProblemResponse(
-          kind: "NotFoundError",
-          detail: path & " could not be found",
-          status: Http404
-        ))
-
+        ctx.send(
+          ProblemResponse(
+            kind: "NotFoundError",
+            detail: path & " could not be found",
+            status: Http404
+          )
+        )
       elif not ctx.handled:
         # Send response if user set response properties but didn't send
         ctx.send(ctx.response.body, ctx.response.code)
@@ -215,14 +220,14 @@ macro wrapProc(path: static[string], x: proc): AsyncHandler =
 
       # Check if the `name` pragma is used by the param, and use that instead
       let paramNode = prc.getParam($param)
-      let namePragma =  paramNode[0].getPragmaNodes().getPragma(bindSym("name"))
+      let namePragma = paramNode[0].getPragmaNodes().getPragma(bindSym("name"))
       let name = namePragma.map(it => it[1]).get(newLit $param)
 
       body &= newCall(bindSym"getCtxHook", typ, ctxIdent, name, varSym)
 
   # Build a proc that just calls all the hooks and then calls the original proc
   result = newProc(
-    params=[newEmptyNode(), newIdentDefs(ctxIdent, bindSym"Context")],
+    params = [newEmptyNode(), newIdentDefs(ctxIdent, bindSym"Context")],
     pragmas = nnkPragma.newTree(
       ident"async",
       ident"gcsafe",
@@ -288,10 +293,10 @@ proc setup(app: var App, port: int, threads: Natural, bindAddr: string): Setting
     echo "Started server \\o/ on " & bindAddr & ":" & $port
 
   return initSettings(
-      Port(port),
-      bindAddr = bindAddr,
-      numThreads = threads,
-      startup = startup(app)
+    Port(port),
+    bindAddr = bindAddr,
+    numThreads = threads,
+    startup = startup(app)
   )
 
 proc run*(app: var App, port: int = 8080, threads: Natural = 0, bindAddr: string = "0.0.0.0") {.gcsafe.} =
@@ -303,6 +308,5 @@ proc runAsync*(app: var App, port: int = 8080, threads: Natural = 0, bindAddr: s
   ## Starts the server in the background, useful for spawning a test server or integration with other async procs
   let settings = app.setup(port, threads, bindAddr)
   runAsync(makeOnRequest(app), settings)
-
 
 export ctxhooks

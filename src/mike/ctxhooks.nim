@@ -19,33 +19,32 @@ import std/[
 ]
 
 ##[
-  Context hooks allow you to automatically parse values from the context. They are also used to send return values.
+Context hooks allow you to automatically parse values from the context. They are also used to send return values.
 
-
-  Take for example this route
+Take for example this route
 ]##
+
 runnableExamples:
   import mike
 
   "/item/:id" -> get(id: int):
     echo id
 ##[
-  This will automatically parse the path parameter `id` into an `int` and throw an error if it isn't. There are other hooks for headers
-  and getting JSON from the body so you likely won't need to write your own. You can implment your own by writing a proc with the following parameters
+This will automatically parse the path parameter `id` into an `int` and throw an error if it isn't. There are other hooks for headers
+and getting JSON from the body so you likely won't need to write your own. You can implment your own by writing a proc with the following parameters
 
-  * **ctx**: This will be the normal context passed in to allow you to gather values from the request
-  * **name**: The name of the parameter
-  * **_**: This is just done to specify the type. It looks funky but is needed for implementation reasons
+* **ctx**: This will be the normal context passed in to allow you to gather values from the request
+* **name**: The name of the parameter
+* **_**: This is just done to specify the type. It looks funky but is needed for implementation reasons
 
-  Here is an example of this for our `CustomType` type
+Here is an example of this for our `CustomType` type
 ]##
 runnableExamples:
   import mike
 
-  type
-    CustomType = object
+  type CustomType = object
 
-  proc fromRequest*(ctx: Context, name: string, result: out CustomType)=
+  proc fromRequest*(ctx: Context, name: string, result: out CustomType) =
     # Do processing in here for context
     result = default(CustomType)
 
@@ -53,10 +52,11 @@ runnableExamples:
   var app = initApp()
   app.get("/custom") do (obj: CustomType):
     echo obj
+
 ##[
 
-  All the implemented hooks here support `Option[T]` which make the handler not error if the item cannot be found.
-  For example we might want a header to be optional so we could declare it like so
+All the implemented hooks here support `Option[T]` which make the handler not error if the item cannot be found.
+For example we might want a header to be optional so we could declare it like so
 ]##
 runnableExamples:
   import mike
@@ -69,8 +69,8 @@ runnableExamples:
       ctx.send "Generic stuff"
 
 ##[
-  If you want the variable names to be different compared to what you are trying to access from the request
-  then you can use the `name` pragma.
+If you want the variable names to be different compared to what you are trying to access from the request
+then you can use the `name` pragma.
 ]##
 runnableExamples:
   import mike
@@ -81,10 +81,10 @@ runnableExamples:
     ctx.send "Something"
 
 ##[
-  ### Form hooks
+### Form hooks
 
-  When parsing forms you might want to have a custom hook so you can parse types other than basic primitives. This can be done
-  with a `fromForm` hook.
+When parsing forms you might want to have a custom hook so you can parse types other than basic primitives. This can be done
+with a `fromForm` hook.
 ]##
 runnableExamples:
   import times
@@ -93,10 +93,9 @@ runnableExamples:
   proc fromForm(formVal: string, result: out DateTime) =
     result = formVal.parse("yyyy-MM-dd")
 
-  type
-    SomeForm = object
-      fullName: string
-      dob: DateTime # The hook will be called for this
+  type SomeForm = object
+    fullName: string
+    dob: DateTime # The hook will be called for this
 
   "/person" -> post(data: Form[SomeForm]):
     echo data
@@ -151,7 +150,6 @@ proc parseNum[T](param: string): T =
 # Path
 #
 
-
 proc getPathValue*(ctx: Context, name: string, val: out SomeNumber) =
   ## Reads an integer value from the path
   let param = ctx.pathParams[name]
@@ -165,15 +163,13 @@ proc getPathValue*(ctx: Context, name: string, val: out string) =
 # Headers
 #
 
-type
-  HeaderTypes* = BasicType | seq[BasicType]
-    ## Types that are supported by the header hook
+type HeaderTypes* = BasicType | seq[BasicType]
+  ## Types that are supported by the header hook
 
 proc basicConversion(inp: string, val: out string) {.inline.} =
   val = inp
 proc basicConversion[T: SomeInteger](inp: string, val: out T) {.inline.} =
   val = parseNum[T](inp)
-
 
 proc getHeaderVal*[T: HeaderTypes](ctx: Context, name: string, val: out Option[T]) =
   ## Tries to read a header from the request. If the header doesn't exist then it returns `none(T)`.
@@ -205,7 +201,6 @@ proc getHeaderVal[T: seq[BasicType]](ctx: Context, name: string, val: out T) =
 proc getHeaderHook*(ctx: Context, name: string, result: var auto) {.gcsafe.} =
   bind getHeaderVal
   getHeaderVal(ctx, name, result)
-
 
 template useCtxHook*(handler: typed) {.pragma.}
   ## Hook to specify how a type should be parsed.
@@ -260,7 +255,6 @@ proc getContextData[T: ref object](ctx: Context, name: string, result: out T) =
   result = ctx[T]
   if result == nil:
     raise newInternalServerError(fmt"Context is missing {$T}")
-
 
 proc getContextData[T: Option[ref object]](ctx: Context, name: string, result: out T) {.inline.} =
   ## Gets custom data from the context. Doesn't throw any errors if the data doesn't exist
@@ -371,7 +365,6 @@ proc payloadFromRequest*[T](ctx: Context, name: string, result: out T) =
   else:
     {.error: $T & " is not supported".}
 
-
 # Provide types that specify where in the request to find stuff
 # Mostly inspiried by the 5 minutes I glaced at rocket.rs when it was on hacker news (I did quite like it)
 type
@@ -383,7 +376,7 @@ type
     ## and uses [std/jsonutils](https://nim-lang.org/docs/jsonutils.html) for deserialisation
   Data*[T: ref object | Option[ref object]] {.useCtxHook(getContextData).} = T
     ## Get the object from the contexts data
-    # ref object is used over RootRef cause RootRef was causing problems
+  # ref object is used over RootRef cause RootRef was causing problems
   PathParam*[T: SomeNumber | string] {.useCtxHook(getPathValue).} = T
     ## Specifies that the parameter should be found in the path.
     ## This is automatically added to parameters that have the same name as a path parameter
@@ -397,8 +390,8 @@ type
     ## Gets the payload the user has sent in the body of the request.
   Cookie*[T: BasicType | Option[BasicType]] {.useCtxHook(cookieFromRequest).} = T
     ## Gets a cookie from the request
-    # This needs to reparse everytime, think parser is fast enough but not very optimal
-    # Could maybe store cookies as custom data like a cache?.
+  # This needs to reparse everytime, think parser is fast enough but not very optimal
+  # Could maybe store cookies as custom data like a cache?.
 
 #
 # Utils

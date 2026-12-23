@@ -11,21 +11,20 @@
 ## : HttpMethod like GET or POST. I use verb since thats what they are semantically
 
 import std/[
-    strutils,
-    httpcore,
-    strformat,
-    parseutils,
-    sequtils,
-    with,
-    strtabs,
-    options,
-    uri,
-    algorithm
+  strutils,
+  httpcore,
+  strformat,
+  parseutils,
+  sequtils,
+  with,
+  strtabs,
+  options,
+  uri,
+  algorithm
 ]
 
 import common
 import httpx
-
 
 type
   MappingError* = object of ValueError
@@ -64,16 +63,14 @@ type
   Router*[T] = object
     handlers*: seq[Handler[T]]
 
-
-
 const
-    paramStart* = ':'
-    pathSeparator* = '/'
-    greedyMatch* = '^' # Matches to end and assigns to variable TODO: name greedyStart
-    partMatch* = '*' # Matches one part of a url
-    paramChars = {paramStart, greedyMatch, partMatch}
-    specialCharacters* = {pathSeparator, paramStart, greedyMatch, partMatch}
-    allowedCharacters* = {'a'..'z', 'A'..'Z', '0'..'9', '-', '.', '_', '~'} + specialCharacters
+  paramStart* = ':'
+  pathSeparator* = '/'
+  greedyMatch* = '^' # Matches to end and assigns to variable TODO: name greedyStart
+  partMatch* = '*' # Matches one part of a url
+  paramChars = {paramStart, greedyMatch, partMatch}
+  specialCharacters* = {pathSeparator, paramStart, greedyMatch, partMatch}
+  allowedCharacters* = {'a' .. 'z', 'A' .. 'Z', '0' .. '9', '-', '.', '_', '~'} + specialCharacters
 
 func `==`(a, b: PatternNode): bool =
   # Text is equal if both have same value
@@ -123,7 +120,6 @@ func compare*[T](a, b: Handler[T]): int =
       # one matched first
       return cmp(aFinal, bFinal)
 
-
 func `$`*(nodes: seq[PatternNode]): string =
   for node in nodes:
     case node.kind
@@ -134,15 +130,13 @@ func `$`*(nodes: seq[PatternNode]): string =
     of Greedy:
       result &= "^" & node.val
 
-
-
 func checkPathCharacters*(path: string): (bool, char) =
-    ## Returns false if there are any illegal characters
-    ## also returns the illegal character
-    result[0] = true
-    for character in path:
-      if character notin allowedCharacters:
-        return (false, character)
+  ## Returns false if there are any illegal characters
+  ## also returns the illegal character
+  result[0] = true
+  for character in path:
+    if character notin allowedCharacters:
+      return (false, character)
 
 func match*[T](handler: Handler[T], path: string): RoutingResult[T] {.raises: [].} =
   result.pathParams = newStringTable()
@@ -162,7 +156,7 @@ func match*[T](handler: Handler[T], path: string): RoutingResult[T] {.raises: []
         parsed = path.parseUntil(param, '/', i)
         result.pathParams[node.val] = param.decodeUrl()
     of Greedy:
-      result.pathParams[node.val] = path[i..^1].decodeUrl()
+      result.pathParams[node.val] = path[i ..^ 1].decodeUrl()
       i = path.len
       break
     if parsed == 0 and node.kind != Greedy:
@@ -175,18 +169,18 @@ func match*[T](handler: Handler[T], path: string): RoutingResult[T] {.raises: []
   result.handler = handler.handler
 
 func ensureCorrectPath*(path: string, checkCharacters: static[bool] = true): string {.inline.} =
-    ## Checks that the route doesn't have any illegal characters and removes any trailing/leading slashes
-    when checkCharacters:
-      let (resonable, character) = path.checkPathCharacters()
-      if not resonable:
-        raise (ref MappingError)(msg: fmt"The character {character} is not allowed in the path. Please only use alphanumeric or - . _ ~ /")
+  ## Checks that the route doesn't have any illegal characters and removes any trailing/leading slashes
+  when checkCharacters:
+    let (resonable, character) = path.checkPathCharacters()
+    if not resonable:
+      raise (ref MappingError)(msg: fmt"The character {character} is not allowed in the path. Please only use alphanumeric or - . _ ~ /")
 
-    result = path
-    if path.len != 1 and result[^1] == '/': # Remove last slash
-      result.removeSuffix('/')
+  result = path
+  if path.len != 1 and result[^1] == '/': # Remove last slash
+    result.removeSuffix('/')
 
-    if result[0] != '/': # Add in first slash if needed
-      result.insert("/")
+  if result[0] != '/': # Add in first slash if needed
+    result.insert("/")
 
 proc toNodes*(path: string): seq[PatternNode] =
   ## Convert a path to a series of nodes that can be matched
@@ -260,7 +254,6 @@ proc rearrange*[T](router: var Router[T]) {.raises: [].} =
   ##  * pre handlers are at start, middile in middle, and post at the end
   ## This should be called once all routes are added so that they are in correct positions
   router.handlers.sort(compare)
-
 
 iterator route*[T](router: Router[T], v: HttpMethod, url: sink string): (bool, RoutingResult[T]) {.raises: [].} =
   ## Returns all routes that match against the URL for a method. The main route will be `(true, res)`

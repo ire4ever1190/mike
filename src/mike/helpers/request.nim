@@ -9,26 +9,29 @@ import std/net
 import ../types/mediaTypes
 import ./utils
 
-proc body*(ctx: Context): string {.inline, raises: [].}=
-    ## Gets the request body from the request
-    ## Returns an empty string if the user sent no body
-    ctx.optBody.get("")
+proc body*(ctx: Context): string {.inline, raises: [].} =
+  ## Gets the request body from the request
+  ## Returns an empty string if the user sent no body
+  ctx.optBody.get("")
 
 proc hasBody*(ctx: Context): bool {.raises: [].} =
   ## Returns `true` if the request has a body
   result = ctx.body != ""
 
 proc json*(ctx: Context): JsonNode =
-    ## Parses JSON from the requests body and returns that
-    result = ctx.body.parseJson()
+  ## Parses JSON from the requests body and returns that
+  result = ctx.body.parseJson()
 
 proc json*[T](ctx: Context, to: typedesc[T]): T =
-    ## Parses JSON from the requests body and then converts it into `T`
-    # TODO: Allow the options to be configured
-    result.fromJson(ctx.json(), JOptions(
-        allowExtraKeys: true,
-        allowMissingKeys: false
-    ))
+  ## Parses JSON from the requests body and then converts it into `T`
+  # TODO: Allow the options to be configured
+  result.fromJson(
+    ctx.json(),
+    JOptions(
+      allowExtraKeys: true,
+      allowMissingKeys: false
+    )
+  )
 
 proc tryHeader*(ctx: Context, key: string): Option[string] =
   ## See [tryGet]
@@ -47,9 +50,9 @@ proc getHeaders*(ctx: Context, key: string): seq[string] =
   result = (seq[string])(ctx.headers.getOrDefault(key))
 
 proc getHeader*(ctx: Context, key, default: string): string =
-    ## Gets a header from the request with `key` and returns `default`
-    ## if it cannot be found
-    result = $ctx.headers.getOrDefault(key, @[default].HttpHeaderValues)
+  ## Gets a header from the request with `key` and returns `default`
+  ## if it cannot be found
+  result = $ctx.headers.getOrDefault(key, @[default].HttpHeaderValues)
 
 proc hasHeader*(ctx: Context, key: string): bool {.raises: [].} =
   ## Returns true if the request has header with `key`
