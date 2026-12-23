@@ -1,4 +1,4 @@
-include mike/router
+include mike / router
 import std/unittest
 
 when defined(benchmark):
@@ -136,7 +136,6 @@ suite "Mapping":
     expect MappingError:
       router.map({HttpPost}, "/multiverb", "")
 
-
 suite "Single routing":
   var router = Router[string]()
   # Setup all the routes to be used for testing
@@ -179,11 +178,10 @@ suite "Single routing":
     # discard checkRoute("/static/test", "File")
     discard checkRoute("/static/", "File")
 
-
   when defined(benchmark):
     timeIt "Routing":
       for h in router.route(HttpGet, "/404/case"):
-        for i in 0..<1_000_000:
+        for i in 0 ..< 1_000_000:
           keep h.status
 
 suite "Multimatch":

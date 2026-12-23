@@ -16,15 +16,14 @@ import mike/common
   await ctx.sendFile "readme.md"
 
 "/filedoesntexist" -> [get, head]:
-    await ctx.sendFile "notafile.html"
+  await ctx.sendFile "notafile.html"
 
 "/forbidden" -> [get, head]:
-    await ctx.sendFile "tests/forbidden.txt"
+  await ctx.sendFile "tests/forbidden.txt"
 
 "/testFile" -> [get, head]:
-    let file = ctx.getHeader("filePath")
-    await ctx.sendFile(file, dir = "tests/", allowRanges = true)
-
+  let file = ctx.getHeader("filePath")
+  await ctx.sendFile(file, dir = "tests/", allowRanges = true)
 
 runServerInBackground()
 
@@ -33,13 +32,13 @@ let
   thisFile = readFile("tests/testFileSending.nim")
 
 test "File is sent":
-    check get("/").body == readmeFile
+  check get("/").body == readmeFile
 
 test "Trying to access non existant file":
-    check get("/filedoesntexist").code == Http404
+  check get("/filedoesntexist").code == Http404
 
 test "Trying to access non existant again":
-    check get("/filedoesntexist").code == Http404
+  check get("/filedoesntexist").code == Http404
 
 suite "Files inside different directory":
   test "Trying to access file at base directory":
@@ -50,18 +49,24 @@ suite "Files inside different directory":
 
 test "Getting file that has been modified since":
   let info = getFileInfo("readme.md")
-  let resp = get("/", {
-    "If-Modified-Since": inZone(info.lastWriteTime - 1.minutes, utc()).format(httpDateFormat)
-  })
+  let resp = get(
+    "/",
+    {
+      "If-Modified-Since": inZone(info.lastWriteTime - 1.minutes, utc()).format(httpDateFormat)
+    }
+  )
   check:
     resp.code == Http200
     resp.body == readmeFile
 
 test "Getting file that hasn't been modified since":
   let info = getFileInfo("readme.md")
-  let resp = get("/", {
-    "If-Modified-Since": info.lastWriteTime.inZone(utc()).format(httpDateFormat)
-  })
+  let resp = get(
+    "/",
+    {
+      "If-Modified-Since": info.lastWriteTime.inZone(utc()).format(httpDateFormat)
+    }
+  )
   check:
     resp.code == Http304
     resp.body == ""
@@ -101,24 +106,30 @@ suite "Range requests":
       start = 1234
       finish = 5678
       size = (finish - start) + 1 # Since its inclusive of start byte
-    let resp = get("/testFile", {
-      "filePath": "random.dat",
-      "Range": fmt"bytes={start}-{finish}"
-    })
+    let resp = get(
+      "/testFile",
+      {
+        "filePath": "random.dat",
+        "Range": fmt"bytes={start}-{finish}"
+      }
+    )
     check resp.code == Http206
     check:
       resp.headers["Content-Range"] == fmt"bytes {start}-{finish}/{maxReadAllBytes}"
       resp.body.len == size
       resp.headers["Content-Length"] == $size
-      resp.body == randomFile[start..finish]
+      resp.body == randomFile[start .. finish]
 
   test "Supports no ending byte":
     # Browsers send bytes=0- to double check we support range requests
     # So we need to support this also
-    let resp = get("/testFile", {
-      "filePath": "random.dat",
-      "Range": "bytes=0-"
-    })
+    let resp = get(
+      "/testFile",
+      {
+        "filePath": "random.dat",
+        "Range": "bytes=0-"
+      }
+    )
     check resp.code == Http206
     check:
       resp.headers["Content-Range"] == fmt"bytes 0-{maxReadAllBytes - 1}/{maxReadAllBytes}"
@@ -129,41 +140,52 @@ suite "Range requests":
   test "Supports no starting byte":
     # If there is no starting byte then we need to check that
     # we get the last N bytes
-    let resp = get("/testFile", {
-      "filePath": "random.dat",
-      "Range": "bytes=-10"
-    })
+    let resp = get(
+      "/testFile",
+      {
+        "filePath": "random.dat",
+        "Range": "bytes=-10"
+      }
+    )
     checkpoint resp.body
     check resp.code == Http206
     check:
       resp.headers["Content-Range"] == fmt"bytes {maxReadAllBytes - 10}-{maxReadAllBytes - 1}/{maxReadAllBytes}"
       resp.body.len == 10
       resp.headers["Content-Length"] == "10"
-      resp.body == randomFile[^10..^1]
-
+      resp.body == randomFile[^10 ..^ 1]
 
 suite "Compression":
   test "gzip":
-    let resp = get("/", {
-      "Accept-Encoding": "gzip, deflate"
-    })
+    let resp = get(
+      "/",
+      {
+        "Accept-Encoding": "gzip, deflate"
+      }
+    )
     check:
       resp.headers["Content-Encoding"] == "gzip"
       resp.body.uncompress() == readmeFile
 
   test "deflate":
-    let resp = get("/", {
-      "Accept-Encoding": "deflate"
-    })
+    let resp = get(
+      "/",
+      {
+        "Accept-Encoding": "deflate"
+      }
+    )
     check:
       resp.code == Http200
       resp.headers["Content-Encoding"] == "deflate"
       resp.body.uncompress(dfDeflate) == readmeFile
 
   test "Chooses first possible":
-    let resp = get("/", {
-      "Accept-Encoding": "br;q=1.0, gzip;q=0.8, *;q=0.1"
-    })
+    let resp = get(
+      "/",
+      {
+        "Accept-Encoding": "br;q=1.0, gzip;q=0.8, *;q=0.1"
+      }
+    )
     check:
       resp.headers["Content-Encoding"] == "gzip"
       resp.body.uncompress(dfGzip) == readmeFile
@@ -176,7 +198,7 @@ when not defined(windows):
       body == readmeFile
 
 when false:
-   test "Can't read forbidden file":
-       check get("/forbidden").code == Http403
+  test "Can't read forbidden file":
+    check get("/forbidden").code == Http403
 
 shutdown()

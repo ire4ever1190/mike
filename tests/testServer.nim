@@ -14,7 +14,6 @@ import std/[
   net
 ]
 
-
 type
   Person* = ref object of RootObj
     name*: string
@@ -26,73 +25,76 @@ type
 # Routing
 #
 
-servePublic("tests/public", "static", {
-  "": "index.html"
-})
+servePublic(
+  "tests/public",
+  "static",
+  {
+    "": "index.html"
+  }
+)
 
 "/" -> get:
-    return "index"
+  return "index"
 
 "/hello/world" -> get:
-    result = "foo bar"
+  result = "foo bar"
 
 "/user/:name" -> get:
-    return "Hello " & ctx.pathParams["name"]
+  return "Hello " & ctx.pathParams["name"]
 
 "/file/^file" -> get:
-    return "Serving file: " & ctx.pathParams["file"]
+  return "Serving file: " & ctx.pathParams["file"]
 
 "/returnformat" -> get:
-    let tag = if ctx.queryParams["format"] == "big":
-                "h1"
-            else:
-                "p"
-    return fmt"""<{tag}>{ctx.queryParams["text"]}</{tag}>"""
-
+  let tag = if ctx.queryParams["format"] == "big":
+      "h1"
+    else:
+      "p"
+  return fmt"""<{tag}>{ctx.queryParams["text"]}</{tag}>"""
 
 "/uppercase" -> post:
-    return ctx.body.toUpperAscii()
+  return ctx.body.toUpperAscii()
 
 "/person/:name" -> beforeGet():
-    ctx &= Person(name: ctx.pathParams["name"])
+  ctx &= Person(name: ctx.pathParams["name"])
 
 "/person/:name" -> get():
-    return "Hello, " & ctx[Person].name
+  return "Hello, " & ctx[Person].name
 
 "/another" -> beforeGet():
   ctx &= Person(name: "human")
   ctx.response.body = "another "
 
 "/another" -> get:
-    ctx.response.body &= "one"
+  ctx.response.body &= "one"
 
 "/another" -> afterGet():
   assert ctx[Person].name == "human"
 
-"/upper/:name" ->  beforeGet():
-    ctx &= Person()
-    var person = ctx[Person]
-    person.name = ctx.pathParams["name"].toUpperAscii()
+"/upper/:name" -> beforeGet():
+  ctx &= Person()
+  var person = ctx[Person]
+  person.name = ctx.pathParams["name"].toUpperAscii()
 
 "/upper/:name" -> get():
-    return "Good evening, " & ctx[Person].name
+  return "Good evening, " & ctx[Person].name
 
 "/helper/json" -> get:
-    ctx.json = Frog(colour: "green")
+  ctx.json = Frog(colour: "green")
 
 "/helper/sendjson" -> get:
-    ctx.send Frog(colour: "green")
+  ctx.send Frog(colour: "green")
 
 "/form" -> get:
-    let form = ctx.urlForm()
-    ctx.send(form["hello"])
+  let form = ctx.urlForm()
+  ctx.send(form["hello"])
 
 "/redirect" -> get:
-    ctx.redirect "/"
+  ctx.redirect "/"
 
 "/form" -> post:
-    let form = ctx.urlForm()
-    ctx.send(form["hello"] & " " & form["john"])
+  let form = ctx.urlForm()
+  ctx.send(form["hello"] & " " & form["john"])
 
 "/multipart" -> post:
   let form = ctx.multipartForm()
@@ -176,8 +178,8 @@ http.get("/stream/sse/iter") do () -> (iterator (): SSEEvent {.closure.}):
     ctx.send(ctx.cookies["foo"])
 
 "/cookies/set" -> get:
-  ctx &= initCookie("foo", "hello", secure=true)
-  ctx &= initCookie("idk", "test", secure=true)
+  ctx &= initCookie("foo", "hello", secure = true)
+  ctx &= initCookie("idk", "test", secure = true)
   let resp = newJObject()
   for key, val in ctx.setCookies:
     resp[key] = newJString(val)
@@ -214,7 +216,7 @@ suite "GET":
 
   test "404":
     let resp = get("/notfound")
-    check resp.body.parseJson() == %* {
+    check resp.body.parseJson() == %*{
       "kind": "NotFoundError",
       "detail": "/notfound could not be found",
       "status": 404
@@ -235,8 +237,8 @@ suite "GET":
       check get("/").body == "index"
 
 suite "POST":
-    test "Basic":
-        check post("/uppercase", "hello").body == "HELLO"
+  test "Basic":
+    check post("/uppercase", "hello").body == "HELLO"
 
 suite "Misc":
   test "HEAD doesn't return body":
@@ -249,7 +251,6 @@ suite "Misc":
     check resp.body == ""
     check resp.code == Http404
 
-
 suite "Cookies":
   test "Cookies are sent in response":
     let resp = get("/cookie")
@@ -261,7 +262,7 @@ suite "Cookies":
     check resp.headers["Set-Cookie"] == "foo=foo+bar; Path=/; SameSite=Lax"
 
   test "Cookies are escaped when getting read":
-    let resp = get("/cookies/return", headers={"Cookie": "foo=foo+bar"})
+    let resp = get("/cookies/return", headers = {"Cookie": "foo=foo+bar"})
     check resp.body == "foo bar"
 
   test "Can get the cookies that have been set":
@@ -273,7 +274,7 @@ suite "Cookies":
     check json["idk"].getStr == "test"
 
   test "Can correctly parse multiple cookies":
-    let resp = get("/cookies/get", headers={"Cookie": "PHPSESSID=298zf09hf012fh2; csrftoken=u32t4o3tb3gg43; _gat=1"})
+    let resp = get("/cookies/get", headers = {"Cookie": "PHPSESSID=298zf09hf012fh2; csrftoken=u32t4o3tb3gg43; _gat=1"})
     check resp.body.parseJson() == %*{
       "PHPSESSID": "298zf09hf012fh2",
       "csrftoken": "u32t4o3tb3gg43",
@@ -292,12 +293,11 @@ suite "Custom Data":
 
   test "Stress test":
     stress:
-        check get("/upper/hello").body == "Good evening, HELLO"
+      check get("/upper/hello").body == "Good evening, HELLO"
 
   test "Custom ctx before and after but not with main handler":
     stress:
-       check get("/another").body == "another one"
-
+      check get("/another").body == "another one"
 
 suite "Helpers":
   test "Json response":
@@ -338,7 +338,7 @@ suite "Forms":
     var data = newMultipartData()
     data.addFiles({"test": "tests/testServer.nim"})
     data["msg"] = "hello"
-    check client.postContent(root/"multipart", multipart = data) == "done"
+    check client.postContent(root / "multipart", multipart = data) == "done"
 
 suite "Error handlers":
   test "Handler can be overridden":
@@ -346,7 +346,7 @@ suite "Error handlers":
 
   test "Default handler catches exceptions":
     let resp = get("/genericerror")
-    check resp.body.parseJson() == %* {
+    check resp.body.parseJson() == %*{
       "kind": "Exception",
       "detail": "Something failed",
       "status": 400
@@ -354,7 +354,7 @@ suite "Error handlers":
     check resp.code == Http400
 
   test "Routes stop getting processed after an error":
-    let resp  = get("/shoulderror")
+    let resp = get("/shoulderror")
     check resp.code == Http400
 
   test "Parent can catch subclassed errors":
@@ -380,7 +380,6 @@ suite "Public files":
 
   test "Works with HEAD":
     check head("/static/").headers == get("/static/").headers
-
 
 suite "Multi handlers":
   const availableMethods = fullSet(HttpMethod) - {HttpConnect, HttpTrace}

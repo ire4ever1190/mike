@@ -47,7 +47,6 @@ type
     secure*, httpOnly*: bool
     sameSite*: SameSite
 
-
 func `==`*(a, b: SetCookie): bool {.raises: [].} =
   ## Two cookies are considered the same if they have the same name
   a.name == b.name
@@ -70,23 +69,27 @@ proc `$`*(c: SetCookie): string {.raises: [].} =
   if c.httpOnly: result &= "; HttpOnly"
   result &= "; SameSite=" & $c.sameSite
 
-func initCookie*(name, value: string, domain = "", path = "/", secure = false,
-                httpOnly = false, sameSite = Lax): SetCookie  {.inline, raises: [].}=
+func initCookie*(name, value: string, domain = "", path = "/", secure = false, httpOnly = false, sameSite = Lax): SetCookie {.inline, raises: [].} =
   ## Creates a new session cookie, see [MDN Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie) docs
   ## for explanation about the values
-  result = SetCookie(name: name, value: value, domain: domain, path: path,
-                     secure: secure, httpOnly: httpOnly, sameSite: sameSite)
+  result = SetCookie(
+    name: name,
+    value: value,
+    domain: domain,
+    path: path,
+    secure: secure,
+    httpOnly: httpOnly,
+    sameSite: sameSite
+  )
 
-func initCookie*(name, value: string, maxAge: TimeInterval, domain = "", path = "/", secure = false,
-                httpOnly = false, sameSite = Lax): SetCookie {.inline, raises: [].} =
+func initCookie*(name, value: string, maxAge: TimeInterval, domain = "", path = "/", secure = false, httpOnly = false, sameSite = Lax): SetCookie {.inline, raises: [].} =
   ## Creates a new cookie that only lasts for a set amount of time
   ##
   ## - See [initCookie][initCookie(name, value, domain, path, secure, httpOnly, sameSite)] for details about parameters
   result = initCookie(name, value, domain, path, secure, httpOnly, sameSite)
   result.maxAge = some maxAge
 
-func initCookie*(name, value: string, expires: DateTime, domain = "", path = "/", secure = false,
-                httpOnly = false, sameSite = Lax): SetCookie {.inline, raises: [].} =
+func initCookie*(name, value: string, expires: DateTime, domain = "", path = "/", secure = false, httpOnly = false, sameSite = Lax): SetCookie {.inline, raises: [].} =
   ## Creates a new cookie that only lasts until **expires**
   ##
   ## - See [initCookie][initCookie(name, value, domain, path, secure, httpOnly, sameSite)] for details about parameters
@@ -116,7 +119,6 @@ proc parseCookie(cookie: string, jar: StringTableRef) =
 proc buildCookieTable(values: openArray[string], jar: StringTableRef) =
   for cookie in values:
     cookie.parseCookie(jar)
-
 
 proc setCookies*(ctx: Context): StringTableRef =
   ## Returns the cookies that will be sent to the client to be set

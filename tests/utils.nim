@@ -11,19 +11,19 @@ let client* = newHttpClient()
 const root* = "http://127.0.0.1:8081".parseUri()
 
 proc get*(url: string, headers: openArray[(string, string)] = []): httpclient.Response =
-    client.request(root / url, headers = newHttpHeaders(headers))
+  client.request(root / url, headers = newHttpHeaders(headers))
 
 proc head*(url: string, headers: openArray[(string, string)] = []): httpclient.Response =
-    client.request(root / url, headers = newHttpHeaders(headers), httpMethod = HttpHead)
+  client.request(root / url, headers = newHttpHeaders(headers), httpMethod = HttpHead)
 
 proc options*(url: string, headers: openArray[(string, string)] = []): httpclient.Response =
-    client.request(root / url, headers = newHttpHeaders(headers), httpMethod = HttpOptions)
+  client.request(root / url, headers = newHttpHeaders(headers), httpMethod = HttpOptions)
 
 proc post*(url: string, body: string): httpclient.Response =
-    client.request(root / url, httpMethod = HttpPost, body = body)
+  client.request(root / url, httpMethod = HttpPost, body = body)
 
 proc post*[T](url: string, body: T): httpclient.Response =
-  url.post($ %* body)
+  url.post($ %*body)
 
 proc put*(url: string, body: string): httpclient.Response =
   client.request(root / url, httpMethod = HttpPut, body = body)
@@ -32,9 +32,9 @@ proc to*[T](resp: httpclient.Response, t: typedesc[T]): T =
   resp.body.parseJson().to(t)
 
 template stress*(body: untyped) =
-    ## Nil access errors (usually with custom ctx) would not show up unless I made more than a couple requests
-    for i in 0..1000:
-        body
+  ## Nil access errors (usually with custom ctx) would not show up unless I made more than a couple requests
+  for i in 0 .. 1000:
+    body
 
 proc `==`*(a, b: HttpHeaders): bool =
   result = true
@@ -46,11 +46,11 @@ proc `==`*(a, b: HttpHeaders): bool =
       return false
 
 template runServerInBackground*() =
-    ## Starts the server on a seperate thread
-    bind spawn
-    bind sleep
-    spawn run(port=8081)
-    sleep(100)
+  ## Starts the server on a seperate thread
+  bind spawn
+  bind sleep
+  spawn run(port = 8081)
+  sleep(100)
 
 proc test*(app: var App, body: (proc (base: URI, client: AsyncHttpClient) {.async.})) =
   # Create a future we can use to wait until the server has started
@@ -71,8 +71,8 @@ proc test*(app: var App, body: (proc (base: URI, client: AsyncHttpClient) {.asyn
   waitFor body(parseUri("http://127.0.0.1:8080"), client)
 
 template shutdown*() =
-    ## Quits with the current test result
-    quit getProgramResult()
+  ## Quits with the current test result
+  quit getProgramResult()
 
 export httpclient
 export uri
