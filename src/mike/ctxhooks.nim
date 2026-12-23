@@ -19,25 +19,25 @@ import std/[
 ]
 
 ##[
-  Context hooks allow you to automatically parse values from the context. They are also used to send return values.
+Context hooks allow you to automatically parse values from the context. They are also used to send return values.
 
-
-  Take for example this route
+Take for example this route
 ]##
+
 runnableExamples:
   import mike
 
   "/item/:id" -> get(id: int):
     echo id
-  ##[
-  This will automatically parse the path parameter `id` into an `int` and throw an error if it isn't. There are other hooks for headers
-  and getting JSON from the body so you likely won't need to write your own. You can implment your own by writing a proc with the following parameters
+##[
+This will automatically parse the path parameter `id` into an `int` and throw an error if it isn't. There are other hooks for headers
+and getting JSON from the body so you likely won't need to write your own. You can implment your own by writing a proc with the following parameters
 
-  * **ctx**: This will be the normal context passed in to allow you to gather values from the request
-  * **name**: The name of the parameter
-  * **_**: This is just done to specify the type. It looks funky but is needed for implementation reasons
+* **ctx**: This will be the normal context passed in to allow you to gather values from the request
+* **name**: The name of the parameter
+* **_**: This is just done to specify the type. It looks funky but is needed for implementation reasons
 
-  Here is an example of this for our `CustomType` type
+Here is an example of this for our `CustomType` type
 ]##
 runnableExamples:
   import mike
@@ -52,10 +52,11 @@ runnableExamples:
   var app = initApp()
   app.get("/custom") do (obj: CustomType):
     echo obj
-  ##[
 
-  All the implemented hooks here support `Option[T]` which make the handler not error if the item cannot be found.
-  For example we might want a header to be optional so we could declare it like so
+##[
+
+All the implemented hooks here support `Option[T]` which make the handler not error if the item cannot be found.
+For example we might want a header to be optional so we could declare it like so
 ]##
 runnableExamples:
   import mike
@@ -67,9 +68,9 @@ runnableExamples:
     else:
       ctx.send "Generic stuff"
 
-  ##[
-  If you want the variable names to be different compared to what you are trying to access from the request
-  then you can use the `name` pragma.
+##[
+If you want the variable names to be different compared to what you are trying to access from the request
+then you can use the `name` pragma.
 ]##
 runnableExamples:
   import mike
@@ -79,11 +80,11 @@ runnableExamples:
     echo auth
     ctx.send "Something"
 
-  ##[
-  ### Form hooks
+##[
+### Form hooks
 
-  When parsing forms you might want to have a custom hook so you can parse types other than basic primitives. This can be done
-  with a `fromForm` hook.
+When parsing forms you might want to have a custom hook so you can parse types other than basic primitives. This can be done
+with a `fromForm` hook.
 ]##
 runnableExamples:
   import times

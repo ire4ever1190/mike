@@ -17,7 +17,7 @@ import std/[
 ]
 
 ##[
-  This contains the simple old style DSL for writing handlers.
+This contains the simple old style DSL for writing handlers.
 ]##
 
 runnableExamples:
@@ -25,13 +25,14 @@ runnableExamples:
 
   "/" -> get:
     ctx.send("Hello world")
-  ##[
-  The path can contain special characters to perform more advanced routing. Some examples of this are
 
-  - `"/item/:id"` will match `"/item/9"` and `"/item/hello"` but not `"/item/hello/test"`
-  - `"/item/*"` works same as previous example but doesn't store the matched value
-  - `"/page/^rest"` will match `"/page/test"` and `"/page/hello/world`" (Basically anything that starts with `"/page/"`). This can only be used at the
-    end of a path
+##[
+The path can contain special characters to perform more advanced routing. Some examples of this are
+
+- `"/item/:id"` will match `"/item/9"` and `"/item/hello"` but not `"/item/hello/test"`
+- `"/item/*"` works same as previous example but doesn't store the matched value
+- `"/page/^rest"` will match `"/page/test"` and `"/page/hello/world`" (Basically anything that starts with `"/page/"`). This can only be used at the
+  end of a path
 ]##
 
 var http* = initApp()
