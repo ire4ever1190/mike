@@ -58,7 +58,6 @@ macro writeContent*(ctx: Context, value: typed, code: HttpCode, extraHeaders: Ht
 
   result = if branches.len > 0: newIfStmt(branches).add(nnkElse.newTree(newLit(false)))
            else: newLit(false)
-  echo result.toStrLit
 
 macro readContent*[T](ctx: Context, value: typedesc[T]): Option[T] =
   ## Writes `value` to `ctx` by looking through the contentWriters and finding the last registered

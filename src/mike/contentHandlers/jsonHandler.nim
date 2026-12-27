@@ -20,7 +20,7 @@ proc writeJsonBody*[T](ctx: Context, value: T, status: HttpCode, headers: HttpHe
   ## unless `-d:mike.strictJsonAccept` is turned on
   if not (isStrictJson or ctx.hasHeader("Accept")) or ctx.accepts ~= initMediaType("application/json"):
     ctx.response.headers["Content-Type"] = "application/json"
-    ctx.send($value.toJson(), status, headers)
+    ctx.sendImpl($value.toJson(), status, headers)
     return true
 
 registerContentReader(readJsonBody)

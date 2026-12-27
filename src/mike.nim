@@ -4,7 +4,8 @@ import std/strtabs
 import std/httpcore
 
 import mike/contentHandlers/[
-  jsonHandler
+  jsonHandler,
+  textHandler
 ]
 
 import mike/[
