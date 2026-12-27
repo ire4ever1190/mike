@@ -216,7 +216,6 @@ suite "GET":
 
   test "404":
     let resp = get("/notfound")
-    echo resp.body
     check resp.body.parseJson() == %*{
       "kind": "NotFoundError",
       "detail": "/notfound could not be found",
