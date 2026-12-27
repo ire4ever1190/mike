@@ -3,6 +3,10 @@ import std/asyncdispatch
 import std/strtabs
 import std/httpcore
 
+import mike/contentHandlers/[
+  jsonHandler
+]
+
 import mike/[
   dsl,
   app,
@@ -21,7 +25,6 @@ import mike/[
 import mike/contentHandlers/[
   form,
   multipart,
-  jsonHandler
 ]
 
 import httpx

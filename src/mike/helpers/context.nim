@@ -9,7 +9,6 @@ import std/[
   options,
   asyncfile,
   strformat,
-  jsonutils
 ]
 import json as j
 import ../context
@@ -21,7 +20,7 @@ import response
 import httpx
 import pkg/zippy
 
-proc `%`(h: HttpCode): JsonNode {.used.} =
+proc `%`*(h: HttpCode): JsonNode {.used.} =
   result = newJInt(h.ord)
 
 proc send*(ctx: Context, json: sink JsonNode, code = Http200, extraHeaders: HttpHeaders = nil) =
@@ -44,7 +43,9 @@ proc send*(ctx: Context, code: HttpCode, extraHeaders: HttpHeaders = nil) =
 proc send*[T: object | ref object | array | seq | set](ctx: Context, obj: sink T, code = Http200, extraHeaders: HttpHeaders = nil) {.inline.} =
   ## Serialises data to what the client is expecting. If content negotiation fails then [406](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/406)
   ## is returned. See [generic](../contentHandlers/generic.html) for how this works. By default JSON is used
-  if not ctx.writeContent(obj):
+  template delay(): bool =
+    ctx.writeContent(obj, code, extraHeaders)
+  if not delay():
     ctx.send(Http406)
 
 proc send*(ctx: Context, prob: ProblemResponse, extraHeaders: HttpHeaders = nil) =
