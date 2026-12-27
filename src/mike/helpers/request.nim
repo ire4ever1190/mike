@@ -63,7 +63,7 @@ proc contentType*(ctx: Context): MediaType =
   ## the clients says represents the body
   ctx.getHeader("Content-Type").initMediaType()
 
-proc accepts*(ctx: Context): mediaType =
+proc accepts*(ctx: Context): MediaType =
   ## Returns what the client [accepts](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Accept) as
   ## the return content type
   ctx.getHeader("Accept").initMediaType()
