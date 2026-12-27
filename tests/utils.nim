@@ -19,11 +19,11 @@ proc head*(url: string, headers: openArray[(string, string)] = []): httpclient.R
 proc options*(url: string, headers: openArray[(string, string)] = []): httpclient.Response =
   client.request(root / url, headers = newHttpHeaders(headers), httpMethod = HttpOptions)
 
-proc post*(url: string, body: string): httpclient.Response =
-  client.request(root / url, httpMethod = HttpPost, body = body)
+proc post*(url: string, body: string, headers: openArray[(string, string)] = []): httpclient.Response =
+  client.request(root / url, httpMethod = HttpPost, body = body, headers = newHttpHeaders(headers))
 
 proc post*[T](url: string, body: T): httpclient.Response =
-  url.post($ %*body)
+  url.post($ %*body, headers = {"Content-Type": "application/json"})
 
 proc put*(url: string, body: string): httpclient.Response =
   client.request(root / url, httpMethod = HttpPut, body = body)

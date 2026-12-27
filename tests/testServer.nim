@@ -251,6 +251,9 @@ suite "Misc":
     check resp.body == ""
     check resp.code == Http404
 
+  test "Sends 406 when server can't produce expected `Accepts`":
+    check get("/", headers = {"Accept": "foo/bar"}).code == Http406
+
 suite "Cookies":
   test "Cookies are sent in response":
     let resp = get("/cookie")

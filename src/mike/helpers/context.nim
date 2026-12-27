@@ -9,33 +9,45 @@ import std/[
   options,
   asyncfile,
   strformat,
-  jsonutils
 ]
 import json as j
 import ../context
 import ../errors
 import ../common
+import ../contentHandlers/generic
 import request
 import response
 import httpx
 import pkg/zippy
 
-proc `%`(h: HttpCode): JsonNode {.used.} =
+proc `%`*(h: HttpCode): JsonNode {.used.} =
   result = newJInt(h.ord)
 
-proc send*(ctx: Context, json: sink JsonNode, code = Http200, extraHeaders: HttpHeaders = nil) =
-  ## Responds with JSON to the client. Automatically sets the **Content-Type** header to `"application/json"`
-  ctx.response.headers["Content-Type"] = "application/json"
-  ctx.send(
-    body = $json,
+proc send*(ctx: Context, code: HttpCode, extraHeaders: HttpHeaders = nil) =
+  ## Responds with just a status code. Ignores the current response body
+  ctx.sendImpl(
+    "",
     code,
     extraHeaders = extraHeaders
   )
 
-proc send*[T: object | ref object | array | seq | set](ctx: Context, obj: sink T, code = Http200, extraHeaders: HttpHeaders = nil) {.inline.} =
-  ## Responds to a context in json format with obj `T`.
-  ## Automatically sets the **Content-Type** header to `"application/json"`
-  ctx.send(obj.toJson(), code, extraHeaders)
+
+proc send*[T](ctx: Context, obj: sink T, code = Http200, extraHeaders: HttpHeaders = nil) {.inline.} =
+  ## Serialises data to what the client is expecting. If content negotiation fails then [406](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status/406)
+  ## is returned. See [generic](../contentHandlers/generic.html) for how this works. By default JSON is used
+  template delay(): bool =
+    ctx.writeContent(obj, code, extraHeaders)
+  if not delay():
+    ctx.send(Http406)
+
+proc send*(ctx: Context, json: sink JsonNode, code = Http200, extraHeaders: HttpHeaders = nil) =
+  ## Responds with JSON to the client. Automatically sets the **Content-Type** header to `"application/json"`
+  ctx.response.headers["Content-Type"] = "application/json"
+  ctx.sendImpl(
+    body = $json,
+    code,
+    extraHeaders = extraHeaders
+  )
 
 proc send*(ctx: Context, prob: ProblemResponse, extraHeaders: HttpHeaders = nil) =
   ## Sends a problem response back. Automatically sets the response code to
@@ -48,14 +60,6 @@ proc send*(ctx: Context, body: sink string, extraHeaders: HttpHeaders = nil) =
   ctx.send(
     body,
     ctx.response.code,
-    extraHeaders = extraHeaders
-  )
-
-proc send*(ctx: Context, code: HttpCode, extraHeaders: HttpHeaders = nil) =
-  ## Responds with just a status code. Ignores the current response body
-  ctx.send(
-    "",
-    code,
     extraHeaders = extraHeaders
   )
 

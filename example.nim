@@ -11,12 +11,12 @@ var http = initApp()
 http.get("/") do () -> string:
   "Mike is running!"
 
-http.post("/hello") do (names: Json[seq[string]]) -> string:
+http.post("/hello") do (names: Body[seq[string]]) -> string:
   for name in names:
     echo name
   "OK"
 
-http.get("/shutdown"):
+http.get("/shutdown") do ():
   quit 0
 
 #

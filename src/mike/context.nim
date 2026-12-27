@@ -167,7 +167,7 @@ proc respond*(ctx: Context, contentLength = none(int)) =
     headers = ctx.response.headers.toString()
   )
 
-proc send*(ctx: Context, body: sink string, code: HttpCode, extraHeaders: HttpHeaders = nil) =
+proc sendImpl*(ctx: Context, body: sink string, code: HttpCode, extraHeaders: HttpHeaders = nil) =
   ## Responds to a context and overwrites the status code.
   ## If responding to a `HEAD` or `OPTIONS` request then the body isn't send (But the `Content-Length` is set)
   assert not ctx.handled, "Response has already been sent"
