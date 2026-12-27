@@ -3,7 +3,10 @@
 ## be selected.
 ##
 ## Every content hander MUST be registered before you import mike or else they wont be used correctly by internal functions
-## Lookup is done in reverse order of registration i.e. The last registered content handler is tried first
+## Lookup is done in reverse order of registration i.e. The last registered content handler is tried first.
+##
+## `-d:mike.checkContentHandlers` can be set to show all compile errors. Use that when adding a new content reader and trying to
+## debug why its not getting used
 
 import ../context
 
@@ -29,6 +32,8 @@ const
   contentReaders = CacheSeq"mike.contentReaders"
   contentWriters = CacheSeq"mike.contentWriters"
 
+  checkAll = defined(mike.checkContentHandlers)
+
 macro registerContentReader*(reader: ContentReader) =
   contentReaders &= reader
 
@@ -43,7 +48,7 @@ macro writeContent*(ctx: Context, value: typed, code: HttpCode, extraHeaders: Ht
     let
       writer = contentWriters[i]
       expr = quote do:
-        when compiles(`writer`(`ctx`, `value`, `code`, `extraHeaders`)):
+        when compiles(`writer`(`ctx`, `value`, `code`, `extraHeaders`)) or `checkAll`:
           `writer`(`ctx`, `value`, `code`, `extraHeaders`)
         else:
           false
@@ -64,7 +69,7 @@ macro readContent*[T](ctx: Context, value: typedesc[T]): Option[T] =
       valIdent = nskLet.genSym("value")
       reader = contentReaders[i]
       expr = quote do:
-        when compiles(`reader`(`ctx`, `value`)):
+        when compiles(`reader`(`ctx`, `value`)) or `checkAll`:
           let `valIdent` = `reader`(`ctx`, `value`)
           `valIdent`.isSome()
         else:

@@ -46,6 +46,15 @@ type Person = object
   else:
     ctx.send "No value"
 
+"/body/1" -> post(person: Body[Person]):
+  ctx.send person
+
+"/body/2" -> post(person: Body[Option[Person]]):
+  if person.isSome:
+    ctx.send "Has value: " & person.get().name
+  else:
+    ctx.send "No value"
+
 type Auth = ref object of RootObj
   username, password: string
 
@@ -235,6 +244,21 @@ suite "JSON":
 
   test "Allow some body":
     check post("/json/2", person).body == "Has value: John Doe"
+
+suite "Body":
+  let person = Person(
+    name: "John Doe",
+    age: 42
+  )
+  test "Can parse body":
+    check post("/body/1", person).to(Person) == person
+
+  test "Allow empty body":
+    check post("/body/2", "").body == "No value"
+
+  test "Allow some body":
+    check post("/body/2", person).body == "Has value: John Doe"
+
 
 suite "Data":
   let headers = {

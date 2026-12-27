@@ -3,6 +3,7 @@ import context, errors, macroutils
 import cookies
 import contentHandlers/form
 import helpers
+import contentHandlers/generic
 
 import std/[
   parseutils,
@@ -365,15 +366,39 @@ proc payloadFromRequest*[T](ctx: Context, name: string, result: out T) =
   else:
     {.error: $T & " is not supported".}
 
+#
+# Body
+#
+
+proc getBodyVal[T](ctx: Context, name: string, result: out T) {.inline.} =
+  ## Reads the body depending on the `Content-Type` of the payload
+  let body = ctx.readContent(T)
+  if body.isSome():
+    result = body.unsafeGet()
+  else:
+    raise newUnsupportedMediaTypeError("`Content-Type` is not supported")
+
+proc getBodyVal[T](ctx: Context, name: string, result: out Option[T]) =
+  ## Parses body from request. If there is no body then it returns `none(T)`.
+  if ctx.hasBody:
+    var val: T
+    ctx.getBodyVal(name, val)
+    result = some(val)
+  else:
+    result = none(T)
+
 # Provide types that specify where in the request to find stuff
 # Mostly inspiried by the 5 minutes I glaced at rocket.rs when it was on hacker news (I did quite like it)
 type
   Header*[T: HeaderTypes | Option[HeaderTypes]] {.useCtxHook(getHeaderHook).} = T
     ## Specifies that the parameter will come from a header.
     ## If `T` is `seq` and there are no values then it will be empty, an error won't be thrown
-  Json*[T] {.useCtxHook(getJsonVal).} = T
+  Json*[T] {.useCtxHook(getJsonVal), deprecated: "Use `Body`".} = T
     ## Specifies that the parameter is JSON. This gets the JSON from the requests body
     ## and uses [std/jsonutils](https://nim-lang.org/docs/jsonutils.html) for deserialisation
+  Body*[T] {.useCtxHook(getBodyVal).} = T
+    ## Generic parser that reads the body depending on the `Content-Type` that the user sent.
+    ## See [generic] for info
   Data*[T: ref object | Option[ref object]] {.useCtxHook(getContextData).} = T
     ## Get the object from the contexts data
   # ref object is used over RootRef cause RootRef was causing problems
@@ -387,7 +412,7 @@ type
   Query*[T] {.useCtxHook(queryFromRequest).} = T
     ## This means get the parameter from the query parameters sent
   Payload*[T: string | JsonNode] {.useCtxHook(payloadFromRequest).} = T
-    ## Gets the payload the user has sent in the body of the request.
+    ## Gets the raw payload the user has sent in the body of the request.
   Cookie*[T: BasicType | Option[BasicType]] {.useCtxHook(cookieFromRequest).} = T
     ## Gets a cookie from the request
   # This needs to reparse everytime, think parser is fast enough but not very optimal

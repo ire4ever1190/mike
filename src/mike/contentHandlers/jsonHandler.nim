@@ -11,8 +11,8 @@ const isStrictJson* = defined(mike.strictJsonContent)
 proc readJsonBody*[T](ctx: Context, typ: typedesc[T]): Option[T] =
   ## Accepts `application/json` payloads sent to the server. Uses
   ## `std/jsonutils` for the conversion. If
-  if not isStrictJson or request.contentType <= initMediaType("application/json"):
-    some ctx.json(typ)
+  if not isStrictJson or ctx.contentType() <= initMediaType("application/json"):
+    return some ctx.json(typ)
 
 proc writeJsonBody*[T](ctx: Context, value: T, status: HttpCode, headers: HttpHeaders): bool =
   ## Writes `json` as the payload using `std/jsonutils`. This does it for any accept header
