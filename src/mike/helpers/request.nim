@@ -60,8 +60,8 @@ proc hasHeader*(ctx: Context, key: string): bool {.raises: [].} =
 
 proc contentType*(ctx: Context): MediaType =
   ## Returns the [Content-Type](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type) that
-  ## the clients says represents the body
-  ctx.getHeader("Content-Type").initMediaType()
+  ## the clients says represents the body. If the client sends nothing then we assume it accepts anything
+  ctx.getHeader("Content-Type", "*/*").initMediaType()
 
 proc accepts*(ctx: Context): MediaType =
   ## Returns what the client [accepts](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Accept) as

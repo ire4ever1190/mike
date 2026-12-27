@@ -259,6 +259,10 @@ suite "Body":
   test "Allow some body":
     check post("/body/2", person).body == "Has value: John Doe"
 
+  test "Get 415 when unsupported":
+    echo post("/body/1", "foobar", headers = {"Content-Type": "foo/bar"}).body
+    check post("/body/1", "foobar", headers = {"Content-Type": "foo/bar"}).code == Http415
+
 
 suite "Data":
   let headers = {
