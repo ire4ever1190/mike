@@ -53,8 +53,6 @@ macro writeContent*(ctx: Context, value: typed, code: HttpCode, extraHeaders: Ht
         else:
           false
     branches &= (expr, newLit(true))
-  if branches.len == 0:
-    raise (ref ValueError)()
 
   result = if branches.len > 0: newIfStmt(branches).add(nnkElse.newTree(newLit(false)))
            else: newLit(false)
