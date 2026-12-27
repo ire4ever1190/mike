@@ -11,6 +11,8 @@ import std/[options, macrocache, macros]
 
 import pkg/casserole
 
+export context, options
+
 type
   ContentReader*[T] = proc (ctx: Context, typ: typedesc[T]): Option[T]
     ## The implementation must check `ctx` first to see if

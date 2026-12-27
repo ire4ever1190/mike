@@ -18,7 +18,7 @@ import mike/[
   sse
 ]
 
-import mike/bodyParsers/[
+import mike/contentHandlers/[
   form,
   multipart
 ]

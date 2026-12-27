@@ -1,4 +1,4 @@
-import mike/bodyParsers/generic
+import mike/contentHandlers/generic
 import mike
 
 import std/unittest

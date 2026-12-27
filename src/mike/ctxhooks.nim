@@ -1,7 +1,7 @@
 # TODO, change name
 import context, errors, macroutils
 import cookies
-import bodyParsers/form
+import contentHandlers/form
 import helpers
 
 import std/[
@@ -426,7 +426,7 @@ template sendResponse*[T: void](ctx: Context, stmt: T) =
   stmt
 
 proc sendResponse*[T](ctx: Context, fut: Future[T]) {.async.} =
-  ## Generic handler for futures, passes it off to a `sendResponse` book that matches for `T`
+  ## Generic handler for futures, passes it off to a `sendResponse` hook that matches for `T`
   ctx.sendResponse(await fut)
 
 export jsonutils
