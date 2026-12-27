@@ -1,3 +1,5 @@
+{.used.}
+
 import ./generic
 import ../types/mediaTypes
 import ../helpers/request
