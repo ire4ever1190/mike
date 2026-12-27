@@ -1,5 +1,4 @@
 import mike/contentHandlers/generic
-import mike
 
 import std/unittest
 
