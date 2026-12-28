@@ -4,22 +4,42 @@
 
 import ../[app, context, errors]
 
-import std/[asyncdispatch, uri]
+import std/[asyncdispatch, uri, macros]
 
-import pkg/[metrics]
-declareGauge http_server_active_requests, "Number of active HTTP server requests"
+import pkg/metrics
+
+template declareGaugee*(
+    identifier: untyped,
+    help: static string,
+    labels: openArray[string] = [],
+    registry = defaultRegistry,
+    name = "",
+    timestamp = false,
+) {.dirty.} =
+    static:
+      echo "here", help,  name
+    var identifier =
+      newGauge(nameOrIdentifier(identifier, name), help, labels, registry, timestamp)
 
 proc addMetrics*(app: var App, route: static[string] = "/metrics", registry = defaultRegistry) =
   ## Serves prometheous style metrics endpoint at `route`.
   ## Serves all metrics provided, and also adds extra that are similar to [OTLP http server](https://opentelemetry.io/docs/specs/semconv/http/http-metric)
-
+  when defined(metrics):
+    let active_requests = newGauge(
+      "http_server_active_requests",
+      "Number of active HTTP server requests",
+      registry = registry,
+      labels = ["http_request_method"]
+    )
+  else:
+    type active_requests = IgnoredCollector
 
   app.get(route) do (ctx: Context) -> string:
     ctx.response.headers["Content-Type"] = "text/plain; version=0.0.4"
     return $registry
 
   app.beforeEach do (ctx: Context) {.async.}:
-    http_server_active_requests.inc()
+    active_requests.inc(labelValues = [$ctx.httpMethod])
 
   app.afterEach do (ctx: Context, err: ref Exception) {.async.}:
-    http_server_active_requests.dec()
+    active_requests.dec(labelValues = [$ctx.httpMethod])

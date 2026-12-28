@@ -32,9 +32,9 @@ app.test() do (base: URI, client: AsyncHttpClient) {.async.}:
 
   suite "Mike Metrics":
     test "http_server_active_requests":
-      check "http_server_active_requests 1.0" in await getMetrics() # We are getting the metrics, it will have a request
+      check "http_server_active_requests{http_request_method=\"GET\"} 1.0" in await getMetrics() # We are getting the metrics, it will have a request
       let fut = newAsyncHttpClient().getContent(base / "slow")
       while not slowRequestStarted:
         await sleepAsync(0)
       # Slow, plus grabbing the metrics
-      check "http_server_active_requests 2.0" in await getMetrics()
+      check "http_server_active_requests{http_request_method=\"GET\"} 2.0" in await getMetrics()
