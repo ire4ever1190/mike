@@ -63,10 +63,10 @@ proc contentType*(ctx: Context): MediaType =
   ## the clients says represents the body. If the client sends nothing then we assume it accepts anything
   ctx.getHeader("Content-Type", "*/*").initMediaType()
 
-proc accepts*(ctx: Context): MediaType =
+proc accepts*(ctx: Context): seq[MediaType] =
   ## Returns what the client [accepts](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Accept) as
   ## the return content type
-  ctx.getHeader("Accept").initMediaType()
+  ctx.getHeader("Accept").initMediaTypes()
 
 template fromRequest*(ctx: Context, _: string, result: out IpAddress) =
   ## Context hook for getting [IpAddress](https://nim-lang.org/docs/net.html#IpAddress) of the client

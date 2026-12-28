@@ -4,7 +4,7 @@ import pkg/nort
 import pkg/nort/helpers
 import pkg/casserole
 
-import std/[tables, strformat]
+import std/[tables, strformat, strutils]
 export tables
 
 type
@@ -18,18 +18,21 @@ type
 
 let grammar = block:
   let
-    paramValue = +(not e({'=', ';'}) * dot())
+    # https://httpwg.org/specs/rfc9110.html#tokens
+    tchar = e({'!', '#', '$', '%', '&', '\'', '*', '+', '-', '.', '^', '_', '`', '|', '~'} + Digits + Letters)
+    token = tchar.longest()
     # Simple `key=value`
-    param = paramValue $ key * -e('=') * paramValue $ value
-    parameters = *(-e(';') * ?ws * param * ?ws)
-    family = dot().until(e '/')
-    subtype = dot().until(e ';')
+    # https://httpwg.org/specs/rfc9110.html#rule.parameter
+    param = token$key * e('=') * token$value
+    parameters = *(ws * -e(';') * ws * param)
   #kind/subkind; key=value
-  let gram = family $ kind * e('/') * subtype $ subkind * parameters $ parameters
+  let gram = token$kind * e('/') * token$subkind * parameters$parameters
 
   # Map it into a better type
   gram.map() do (inp: tuple[kind, subkind: string, parameters: seq[(string, string)]]) -> MediaType:
     MediaType(family: inp.kind, subtype: inp.subkind, params: inp.parameters.toTable())
+
+let multiGram = grammar.sep(e"," * ws)
 
 func initMediaType*(inp: string): MediaType =
   ## Parses a media type from an input string
@@ -44,6 +47,14 @@ func initMediaType*(inp: string): MediaType =
     assert multipart.params["boundary"] == "boundaryString"
   {.cast(noSideEffect).}:
     if Some(res) ?== grammar.match(inp):
+      return res
+  raise (ref InvalidMediaType)(msg: "Failed to parse media type from: " & inp)
+
+func initMediaTypes*(inp: string): seq[MediaType] =
+  ## Parses a list of media type (e.g. Like sent with the [Accept](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Accept) header).
+  ## List returned is in order of [quality](https://developer.mozilla.org/en-US/docs/Glossary/Quality_values) and specifity
+  {.cast(noSideEffect).}:
+    if Some(res) ?== multiGram.match(inp):
       return res
   raise (ref InvalidMediaType)(msg: "Failed to parse media type from: " & inp)
 

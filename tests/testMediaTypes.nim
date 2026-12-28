@@ -20,6 +20,16 @@ suite "Parsing":
     check multipart <= initMediaType("multipart/form-data")
     check "boundary" in multipart.params
 
+  test "Can parse multiple values with right order":
+    let values = initMediaTypes("text/html, application/xhtml+xml, application/xml;q=0.9, image/webp, */*;q=0.8")
+    check values == @[
+      initMediaType("text/html"),
+      initMediaType("application/xhtml+xml"),
+      initMediaType("image/webp"),
+      initMediaType("application/xml;q=0.9"),
+      initMediaType("*/*;q=0.8")
+    ]
+
 suite "Subtype check":
   test "Equal":
     check initMediaType("application/json; foo=bar") <= initMediaType("application/json")
