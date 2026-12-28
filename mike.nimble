@@ -1,6 +1,6 @@
 # Package
 
-version = "2.2.1"
+version = "2.3.0"
 author = "Jake Leahy"
 description = "A very simple micro web framework"
 license = "MIT"
