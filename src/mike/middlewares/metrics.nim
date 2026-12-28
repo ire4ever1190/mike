@@ -17,9 +17,7 @@ proc addMetrics*(app: var App, route: static[string] = "/metrics", registry = de
   ## Serves all metrics provided, and also adds extra that are similar to [OTLP http server](https://opentelemetry.io/docs/specs/semconv/http/http-metric)
   # I am too lazy to workaround a Nim bug where the declare* templates just weren't running..?
   # So defining them myself
-  when not defined(metrics):
-    return
-  else:
+  when defined(metrics):
     let active_requests = newGauge(
       "http_server_active_requests",
       "Number of active HTTP server requests",
@@ -33,19 +31,21 @@ proc addMetrics*(app: var App, route: static[string] = "/metrics", registry = de
       labels = ["http_request_method", "http_route", "http_response_status_code"]
     )
 
-  app.get(route) do (ctx: Context) -> string:
-    ctx.response.headers["Content-Type"] = "text/plain; version=0.0.4"
-    return $registry
+    app.get(route) do (ctx: Context) -> string:
+      ctx.response.headers["Content-Type"] = "text/plain; version=0.0.4"
+      return $registry
 
-  app.beforeEach do (ctx: Context) {.async.}:
-    ctx &= RequestStart(startedAt: getMonoTime())
-    active_requests.inc(labelValues = [$ctx.httpMethod])
+    app.beforeEach do (ctx: Context) {.async.}:
+      ctx &= RequestStart(startedAt: getMonoTime())
+      active_requests.inc(labelValues = [$ctx.httpMethod])
 
-  app.afterEach do (ctx: Context, err: ref Exception) {.async.}:
-    active_requests.dec(labelValues = [$ctx.httpMethod])
-    let elapsed = getMonoTime() - ctx[RequestStart].startedAt
-    request_duration.observe(
-      elapsed.inNanoseconds.float64 / 1_000_000_000.0,
-      # TODO: Get the route key i.e. get the path variable, not the actual value (less cardinality)
-      labelValues = [$ctx.httpMethod, $ctx.url, $ctx.status.ord]
-    )
+    app.afterEach do (ctx: Context, err: ref Exception) {.async.}:
+      active_requests.dec(labelValues = [$ctx.httpMethod])
+      let elapsed = getMonoTime() - ctx[RequestStart].startedAt
+      request_duration.observe(
+        elapsed.inNanoseconds.float64 / 1_000_000_000.0,
+        # TODO: Get the route key i.e. get the path variable, not the actual value (less cardinality)
+        labelValues = [$ctx.httpMethod, $ctx.url, $ctx.status.ord]
+      )
+  else:
+    return
