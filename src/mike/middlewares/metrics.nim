@@ -24,6 +24,8 @@ template declareGaugee*(
 proc addMetrics*(app: var App, route: static[string] = "/metrics", registry = defaultRegistry) =
   ## Serves prometheous style metrics endpoint at `route`.
   ## Serves all metrics provided, and also adds extra that are similar to [OTLP http server](https://opentelemetry.io/docs/specs/semconv/http/http-metric)
+  # I am too lazy to workaround a Nim bug where the declare* templates just weren't running..?
+  # So defining them myself
   when defined(metrics):
     let active_requests = newGauge(
       "http_server_active_requests",
