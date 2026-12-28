@@ -21,12 +21,13 @@ suite "Parsing":
     check "boundary" in multipart.params
 
   test "Can parse multiple values with right order":
-    let values = initMediaTypes("text/html, application/xhtml+xml, application/xml;q=0.9, image/webp, */*;q=0.8")
+    let values = initMediaTypes("text/html, application/xhtml+xml, application/xml;q=0.9, image/webp, */*;q=0.8,application/*;q=0.8")
     check values == @[
       initMediaType("text/html"),
       initMediaType("application/xhtml+xml"),
       initMediaType("image/webp"),
       initMediaType("application/xml;q=0.9"),
+      initMediaType("application/*;q=0.8"),
       initMediaType("*/*;q=0.8")
     ]
 

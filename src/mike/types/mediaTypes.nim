@@ -4,7 +4,7 @@ import pkg/nort
 import pkg/nort/helpers
 import pkg/casserole
 
-import std/[tables, strformat, strutils, algorithm]
+import std/[tables, strformat, strutils, algorithm, sequtils]
 export tables
 
 type
@@ -55,7 +55,13 @@ func initMediaTypes*(inp: string): seq[MediaType] =
   ## List returned is in order of [quality](https://developer.mozilla.org/en-US/docs/Glossary/Quality_values) and specifity
   {.cast(noSideEffect).}:
     if Some(res) ?== multiGram.match(inp):
-      return res.sortedByIt(-it.params.getOrDefault("q", "1.0").parseFloat())
+      template cmpBool(b: bool): int = -b.ord
+      return res.sortedByIt:
+        (
+          -it.params.getOrDefault("q", "1.0").parseFloat(), # More specific items go first
+          cmpBool(it.family != "*"), # If the family is more precise, then use that
+          cmpBool(it.subtype != "*"), # Then compare by subtype
+        )
   raise (ref InvalidMediaType)(msg: "Failed to parse media type from: " & inp)
 
 proc `~=`*(left, right: MediaType): bool =
@@ -72,6 +78,10 @@ proc `~=`*(left, right: MediaType): bool =
     ## Checks if either both are same value or one is `*`
     a == b or a == "*" or b == "*"
   return eq(left.family, right.family) and eq(left.subtype, right.subtype)
+
+proc `~=`*(left: seq[MediaType], right: MediaType): bool =
+  ## Check if any of the mediatypes are equivilant to `right`
+  left.anyIt(it ~= right)
 
 func `<=`*(left, right: MediaType): bool =
   ## Checks that `left` is either a subtype or equal to `right`.
