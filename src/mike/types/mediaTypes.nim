@@ -4,7 +4,7 @@ import pkg/nort
 import pkg/nort/helpers
 import pkg/casserole
 
-import std/[tables, strformat, strutils]
+import std/[tables, strformat, strutils, algorithm]
 export tables
 
 type
@@ -55,7 +55,7 @@ func initMediaTypes*(inp: string): seq[MediaType] =
   ## List returned is in order of [quality](https://developer.mozilla.org/en-US/docs/Glossary/Quality_values) and specifity
   {.cast(noSideEffect).}:
     if Some(res) ?== multiGram.match(inp):
-      return res
+      return res.sortedByIt(-it.params.getOrDefault("q", "1.0").parseFloat())
   raise (ref InvalidMediaType)(msg: "Failed to parse media type from: " & inp)
 
 proc `~=`*(left, right: MediaType): bool =
