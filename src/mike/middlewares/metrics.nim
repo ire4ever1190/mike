@@ -43,7 +43,7 @@ proc addMetrics*(app: var App, route: static[string] = "/metrics", registry = de
       "http_server_request_duration_seconds",
       "Duration of HTTP server requests",
       registry = registry,
-      labels = ["http_request_method"]
+      labels = ["http_request_method", "http_route", "http_response_status_code"]
     )
 
   app.get(route) do (ctx: Context) -> string:
@@ -59,5 +59,6 @@ proc addMetrics*(app: var App, route: static[string] = "/metrics", registry = de
     let elapsed = getMonoTime() - ctx[RequestStart].startedAt
     request_duration.observe(
       elapsed.inNanoseconds.float64 / 1_000_000_000.0,
-      labelValues = [$ctx.httpMethod]
+      # TODO: Get the route key i.e. get the path variable, not the actual value (less cardinality)
+      labelValues = [$ctx.httpMethod, $ctx.url, $ctx.status.ord]
     )

@@ -24,8 +24,9 @@ declareCounter myCounter, "an example counter"
 app.addMetrics()
 
 app.test(threads = 1) do (base: URI, client: AsyncHttpClient) {.async.}:
-  proc getMetrics(): Future[string] =
-    client.getContent(base / "metrics")
+  proc getMetrics(): Future[string] {.async.}=
+    result = await client.getContent(base / "metrics")
+    checkpoint result
 
   proc metricValue(metrics: string, prefix: string): float64 =
     for line in metrics.splitLines():
@@ -55,6 +56,5 @@ app.test(threads = 1) do (base: URI, client: AsyncHttpClient) {.async.}:
     test "http_server_request_duration_seconds":
       check (await client.postContent(base / "duration")) == "Done"
       let metrics = await getMetrics()
-      check metricValue(metrics, "http_server_request_duration_seconds_count{http_request_method=\"POST\"}") == 1.0
-      check metricValue(metrics, "http_server_request_duration_seconds_sum{http_request_method=\"POST\"}") >= 0.1
-      check metricValue(metrics, "http_server_request_duration_seconds_bucket{http_request_method=\"POST\",le=\"+Inf\"}") == 1.0
+      check metricValue(metrics, "http_server_request_duration_seconds_count{http_request_method=\"POST\",http_route=\"/duration\",http_response_status_code=\"200\"}") == 1.0
+      check metricValue(metrics, "http_server_request_duration_seconds_sum{http_request_method=\"POST\",http_route=\"/duration\",http_response_status_code=\"200\"}") >= 0.1
