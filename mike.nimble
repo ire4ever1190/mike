@@ -16,7 +16,7 @@ requires "httpx >= 0.3.8"
 requires "chronicles >= 0.12.0"
 requires "metrics >= 0.2.3"
 requires "https://github.com/ire4ever1190/casserole >= 0.3.0"
-requires "https://github.com/ire4ever1190/nort >= 0.4.1"
+requires "https://github.com/ire4ever1190/nort >= 0.7.0"
 
 task ex, "Runs the example":
   selfExec "c -f -d:debug -r example"
