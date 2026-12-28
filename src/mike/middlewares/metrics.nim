@@ -12,19 +12,6 @@ type
   RequestStart = ref object of RootObj
     startedAt: MonoTime
 
-template declareGaugee*(
-    identifier: untyped,
-    help: static string,
-    labels: openArray[string] = [],
-    registry = defaultRegistry,
-    name = "",
-    timestamp = false,
-) {.dirty.} =
-    static:
-      echo "here", help,  name
-    var identifier =
-      newGauge(nameOrIdentifier(identifier, name), help, labels, registry, timestamp)
-
 proc addMetrics*(app: var App, route: static[string] = "/metrics", registry = defaultRegistry) =
   ## Serves prometheous style metrics endpoint at `route`.
   ## Serves all metrics provided, and also adds extra that are similar to [OTLP http server](https://opentelemetry.io/docs/specs/semconv/http/http-metric)
