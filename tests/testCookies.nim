@@ -25,10 +25,14 @@ suite "Cookies to string":
 
   test "All values":
     let fullSetCookie = SetCookie(
-      name: "foo", value: "bar",
-      maxAge: some 1.hours, expires: some date,
-      domain: "example.com", path: "/",
-      secure: true, httpOnly: true,
+      name: "foo",
+      value: "bar",
+      maxAge: some 1.hours,
+      expires: some date,
+      domain: "example.com",
+      path: "/",
+      secure: true,
+      httpOnly: true,
       sameSite: Strict
     )
     check $fullSetCookie == "foo=bar; Max-Age=3600; Domain=example.com; Path=/; Secure; HttpOnly; SameSite=Strict"

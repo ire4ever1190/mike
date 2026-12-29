@@ -27,9 +27,13 @@ app.post("/cors/test") do () -> string:
 app.test() do (base: URI, client: AsyncHttpClient) {.async.}:
   suite "CORS":
     test "Simple Request (Valid Origin)":
-      let resp = await client.request(base / "cors/test", HttpGet, headers = newHttpHeaders {
-        "Origin": "http://localhost:8080"
-      })
+      let resp = await client.request(
+        base / "cors/test",
+        HttpGet,
+        headers = newHttpHeaders {
+          "Origin": "http://localhost:8080"
+        }
+      )
 
       check:
         resp.code == Http200
@@ -46,11 +50,15 @@ app.test() do (base: URI, client: AsyncHttpClient) {.async.}:
         not resp.headers.hasKey("Access-Control-Max-Age")
 
     test "Preflight Request (Valid Origin)":
-      let resp = await client.request(base / "cors/test", HttpOptions, headers = newHttpHeaders {
-        "Origin": "https://example.com",
-        "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": "Content-Type"
-      })
+      let resp = await client.request(
+        base / "cors/test",
+        HttpOptions,
+        headers = newHttpHeaders {
+          "Origin": "https://example.com",
+          "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "Content-Type"
+        }
+      )
       checkpoint $resp.headers
       check:
         resp.code == Http200
@@ -66,9 +74,13 @@ app.test() do (base: URI, client: AsyncHttpClient) {.async.}:
         resp.headers["Access-Control-Expose-Headers"] == "X-Custom-Header"
 
     test "Unauthorized Origin (Failing Origin)":
-      let resp = await client.request(base / "cors/test", HttpGet, headers = newHttpHeaders {
-        "Origin": "http://malicious.com"
-      })
+      let resp = await client.request(
+        base / "cors/test",
+        HttpGet,
+        headers = newHttpHeaders {
+          "Origin": "http://malicious.com"
+        }
+      )
 
       check:
         resp.code == Http200

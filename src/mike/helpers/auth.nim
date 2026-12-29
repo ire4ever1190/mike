@@ -39,8 +39,9 @@ proc authScheme*(ctx: Context): Option[string] =
 func `$`*(x: AuthScheme): string {.inline.} = x.string
 
 proc fromRequest*(ctx: Context, name: string, result: out Option[AuthScheme]) =
-  result = if Some(scheme) ?== ctx.authScheme: some AuthScheme(scheme)
-           else: none(AuthScheme)
+  result = if Some(scheme) ?== ctx.authScheme:
+    some AuthScheme(scheme)
+  else: none(AuthScheme)
 
 proc fromRequest*(ctx: Context, name: string, result: out AuthScheme) =
   ## Gets auth scheme from requests. Raises exception if no header passed or empty scheme
@@ -76,9 +77,7 @@ proc basicAuthDetails*(ctx: Context, realm = "Enter details"): tuple[username, p
   if not details.decode().scanf("$*:$*", result.username, result.password):
     raise newBadRequestError("Details must be in username:password form that is base64 encoded")
 
-
-proc basicAuth*(ctx: Context, username, password: string,
-                realm = "Enter details"): Authorization =
+proc basicAuth*(ctx: Context, username, password: string, realm = "Enter details"): Authorization =
   ## Returns true if the user is authenticated with [HTTP Basic auth](https://developer.mozilla.org/en-US/docs/Web/HTTP/Authentication#basic_authentication_scheme). If they aren't then it sends back a challenge to authenticate.
   ## Use [basicAuthDetails] if you want to manually check if a username and password line up
   runnableExamples:

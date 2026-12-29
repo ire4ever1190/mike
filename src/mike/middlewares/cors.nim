@@ -31,7 +31,7 @@ proc inSeconds(interval: TimeInterval): float64 =
     if parts[unit] != 0:
       raise (ref ValueError)(msg: fmt"Cannot use {unit} since conversion is not constant")
   const conversion = block:
-    let values: array[Nanoseconds..Weeks, float64] = [
+    let values: array[Nanoseconds .. Weeks, float64] = [
       1e-9,
       1e-6,
       1e-3,
@@ -42,18 +42,10 @@ proc inSeconds(interval: TimeInterval): float64 =
       60 * 60 * 24 * 7
     ]
     values
-  for unit in Nanoseconds..Weeks:
+  for unit in Nanoseconds .. Weeks:
     result += parts[unit].float64 * conversion[unit]
 
-proc addCORS*(
-  app: var App,
-  origins: openArray[string] = allowAll,
-  methods: set[HttpMethod] = allMethods,
-  headers: openArray[string] = [],
-  credentials: bool = false,
-  exposeHeaders: openArray[string] = [],
-  maxAge: TimeInterval = 5.minutes
-  ) =
+proc addCORS*(app: var App, origins: openArray[string] = allowAll, methods: set[HttpMethod] = allMethods, headers: openArray[string] = [], credentials: bool = false, exposeHeaders: openArray[string] = [], maxAge: TimeInterval = 5.minutes) =
   ## Configures CORs for the app. This handles both
   ## - [Preflight Requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#preflighted_requests)
   ## - [Simple Requests](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS#simple_requests)

@@ -6,4 +6,4 @@
 {.used.}
 
 {.push warning[UnusedImport]: off.}
-import middlewares/[logging, cors]
+import middlewares/[logging, cors, metrics]

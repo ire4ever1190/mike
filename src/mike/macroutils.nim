@@ -13,19 +13,18 @@ import common
 import pkg/casserole
 
 proc expectKind*(n: NimNode, k: NimNodeKind, msg: string) =
-    if n.kind != k:
-        error(msg, n)
+  if n.kind != k:
+    error(msg, n)
 
-type
-  HandlerInfo* = object
-    verbs*: set[HttpMethod]
-    pos*: HandlerPos
-    path*: string
-    body*: NimNode
-    params*: seq[tuple[name, kind: NimNode]]
-      ## List of parameters. Simplified version of nnkIdentDefs that
-      ## doesn't have a default type
-    pathParams*: seq[string]
+type HandlerInfo* = object
+  verbs*: set[HttpMethod]
+  pos*: HandlerPos
+  path*: string
+  body*: NimNode
+  params*: seq[tuple[name, kind: NimNode]]
+    ## List of parameters. Simplified version of nnkIdentDefs that
+    ## doesn't have a default type
+  pathParams*: seq[string]
 
 func findVerb(x: string): Option[HttpMethod] =
   ## Finds verb that matches string. Is fully case insensitive
@@ -39,13 +38,13 @@ proc getVerb(info: NimNode): Option[(set[HttpMethod], HandlerPos)] =
   case info.kind
   of nnkBracket, nnkBracketExpr:
     var
-      positionNode:NimNode
+      positionNode: NimNode
       verbNodes: seq[NimNode]
     # Extract the needed nodes
     if info.kind == nnkBracket:
       verbNodes = toSeq(info)
     else:
-      verbNodes = info[1..^1]
+      verbNodes = info[1 ..^ 1]
       positionNode = info[0]
 
     # Find all the verbs stored
@@ -62,7 +61,6 @@ proc getVerb(info: NimNode): Option[(set[HttpMethod], HandlerPos)] =
         if positionNode.eqIdent($pos):
           position = pos
     return some (verbs, position)
-
   of nnkIdent:
     for position in HandlerPos:
       if info.eqIdent($position & "any"):
@@ -90,7 +88,7 @@ proc getHandlerInfo*(path: string, info, body: NimNode): HandlerInfo =
     # working with a command tree we need to manually convert a, b: string into a: string, b: string
     # using a stack
     var paramStack: seq[NimNode]
-    for param in info[1..^1]:
+    for param in info[1 ..^ 1]:
       case param.kind
       of nnkExprColonExpr: # Add type info to stack of paramters. A type has now been found
         # Add the parameter for this also
@@ -105,7 +103,6 @@ proc getHandlerInfo*(path: string, info, body: NimNode): HandlerInfo =
       else:
         "Expects `name: type` for parameter".error(param)
 
-
   # Get the verb from the ident
   let verbInfo = verbIdent.getVerb()
   if verbInfo.isSome:
@@ -115,19 +112,18 @@ proc getHandlerInfo*(path: string, info, body: NimNode): HandlerInfo =
   else:
     ("Not a valid route verb `" & $toStrLit(verbIdent) & "`").error(verbIdent)
 
-
 proc getPath*(handler: NimNode): string =
-    ## Gets the path from a DSL adding call
-    ## Errors if the node is not a string literal or if it has
-    ## illegal characters in it (check router.nim for illegal characters)
-    # handler can either be a single strLitNode or an nnkCall with the path
-    # as the first node
-    let pathNode = if handler.kind == nnkStrLit: handler else: handler[0]
-    pathNode.expectKind(nnkStrLit, "The path is not a string literal")
-    result = pathNode.strVal
-    let (resonable, character) = result.checkPathCharacters()
-    if not resonable:
-        fmt"Path has illegal character {character}".error(pathNode)
+  ## Gets the path from a DSL adding call
+  ## Errors if the node is not a string literal or if it has
+  ## illegal characters in it (check router.nim for illegal characters)
+  # handler can either be a single strLitNode or an nnkCall with the path
+  # as the first node
+  let pathNode = if handler.kind == nnkStrLit: handler else: handler[0]
+  pathNode.expectKind(nnkStrLit, "The path is not a string literal")
+  result = pathNode.strVal
+  let (resonable, character) = result.checkPathCharacters()
+  if not resonable:
+    fmt"Path has illegal character {character}".error(pathNode)
 
 proc skip*(x: NimNode, kinds: set[NimNodeKind]): NimNode =
   # Skips past any nodes, returning the first child that isn't in the set

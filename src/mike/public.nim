@@ -24,8 +24,7 @@ import errors
   in your binary so you don't need to deploy the files seperatly from the binary
 ]##
 
-proc servePublic*(app: var App, folder, path: static[string], renames: openarray[(string, string)] = [],
-                  staticFiles: static[bool] = defined(mikeStaticFiles)) =
+proc servePublic*(app: var App, folder, path: static[string], renames: openarray[(string, string)] = [], staticFiles: static[bool] = defined(mikeStaticFiles)) =
   ## Serves files requested from **path** that exist in **folder**.
   ## If **staticFiles** is true or the file is compiled with `-d:mikeStaticFiles`
   runnableExamples "-r:off":
@@ -38,9 +37,13 @@ proc servePublic*(app: var App, folder, path: static[string], renames: openarray
     # e.g. index.html inside public/ will be at url http://localhost/static/index.html
 
     # You can also rename files so they can be accepted at a different path
-    app.servePublic("/", "/static", renames = {
-      "": "index.html" # / will return /static/index.html (If no other handler handles it)
-    })
+    app.servePublic(
+      "/",
+      "/static",
+      renames = {
+        "": "index.html" # / will return /static/index.html (If no other handler handles it)
+      }
+    )
   #==#
   const fullPath = $(path.parseUri() / "^file")
 
@@ -56,7 +59,8 @@ proc servePublic*(app: var App, folder, path: static[string], renames: openarray
     # The normal runtime implementation is simple, just return the path
     # and let sendFile take care of the dirExists
     app.map({HttpGet, HttpHead}, fullPath) do (ctx: Context, file: string) {.async.}:
-      await context.sendFile(ctx,
+      await context.sendFile(
+        ctx,
         renameTable.getOrDefault(file, file),
         folder,
         allowRanges = true
@@ -83,7 +87,6 @@ proc servePublic*(app: var App, folder, path: static[string], renames: openarray
         context.setContentType(ctx, path)
         ctx.sendCompressed(files[path])
 
-proc servePublic*(folder, path: static[string], renames: openarray[(string, string)] = [],
-                   staticFiles: static[bool] = defined(mikeStaticFiles)) {.deprecated.} =
+proc servePublic*(folder, path: static[string], renames: openarray[(string, string)] = [], staticFiles: static[bool] = defined(mikeStaticFiles)) {.deprecated.} =
   ## Verison of [servePublic] that works with the old DSL
   http.servePublic(folder, path, renames, staticFiles)

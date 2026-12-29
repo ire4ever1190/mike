@@ -3,13 +3,12 @@ import ./helpers
 import std/[options, strutils, asyncdispatch]
 import pkg/casserole
 
-type
-  SSEEvent* = object
-    ## Stores an event that can be sent to a client
-    ## See [here](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events#fields) for more info on the fields
-    event*: Option[string] ## Name of the event. If missing then a data only message is sent
-    data*: string ## Data to send
-    id*: Option[string] ## ID of this event
+type SSEEvent* = object
+  ## Stores an event that can be sent to a client
+  ## See [here](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events#fields) for more info on the fields
+  event*: Option[string] ## Name of the event. If missing then a data only message is sent
+  data*: string ## Data to send
+  id*: Option[string] ## ID of this event
 
 proc startSSE*(ctx: Context, retry = 3000) =
   ## Allows you to start sending [server sent events](https://en.wikipedia.org/wiki/Server-sent_events) to the client.

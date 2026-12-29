@@ -1,14 +1,11 @@
 import std/unittest
 import mike/macroutils
 
-
-
 suite "customPragmaVal":
   template hello(name: string) {.pragma.}
   template world() {.pragma.}
 
   {.pragma: smth, hello("something").}
-
 
   type
     Foo {.smth.} = object
