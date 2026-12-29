@@ -35,6 +35,7 @@
               nim
               nimble
               topiary-nim.packages.${system}.default
+              oha
             ];
           };
         }
