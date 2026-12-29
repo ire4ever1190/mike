@@ -17,6 +17,7 @@ type
     code*: HttpCode
     headers*: HttpHeaders
     body*: string
+    written*: uint
 
   AsyncHandler* = proc (ctx: Context) {.async, gcsafe.}
     ## Handler for a route
@@ -30,6 +31,7 @@ type
     pathParams*: StringTableRef
     queryParams*: StringTableRef
     data: seq[RootRef]
+    app*: pointer
     # Keep some info from the request or else we will run into issues
     # if we just to access it after httpx has forgotten about it.
     # Probs not needed now on powpow?
@@ -191,7 +193,7 @@ proc respond*(ctx: Context, contentLength = none(int)) =
     resp = resp.header("Content-Length", $length)
   resp.send(ctx.response.body)
 
-proc send*(ctx: Context, body: sink string, code: HttpCode, extraHeaders: HttpHeaders = nil) =
+proc sendImpl*(ctx: Context, body: sink string, code: HttpCode, extraHeaders: HttpHeaders = nil) =
     ## Responds to a context and overwrites the status code.
     ## If responding to a `HEAD` or `OPTIONS` request then the body isn't send (But the `Content-Length` is set)
     assert not ctx.handled, "Response has already been sent"

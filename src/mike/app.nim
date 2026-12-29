@@ -283,9 +283,9 @@ proc setup(app: var App, port: int, threads: Natural, bindAddr: string): Setting
 proc runAsync*(app: var App, port: int = 8080, threads: Natural = 0, bindAddr: string = "0.0.0.0"): Future[void] {.gcsafe.} =
   ## Starts the server in the background, useful for spawning a test server or integration with other async procs
   {.gcsafe.}:
-    let server = newAsyncHttpServer()
+    let server = newHttpServer(if threads == 0: countProcessors() else: threads)
     # let settings = app.setup(port, threads, bindAddr)
-    server.startAsync(makeOnRequest(app), Port(port))
+    server.startAsync(makeOnRequest(app), bindAddr, port)
 
 proc run*(app: var App, port: int = 8080, threads: Natural = 0, bindAddr: string = "0.0.0.0") {.gcsafe.} =
   ## Starts the server, should be called after you have added all your routes
