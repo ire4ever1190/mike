@@ -15,6 +15,9 @@ app.get("/slow") do () -> Future[string] {.async.}:
   slowRequestStarted = false
   "Done"
 
+app.get("/:pattern") do (pattern: string) -> string:
+  pattern
+
 app.post("/duration") do () -> Future[string] {.async.}:
   await sleepAsync(100)
   "Done"
@@ -54,7 +57,11 @@ app.test(threads = 1) do (base: URI, client: AsyncHttpClient) {.async.}:
       slowClient.close()
 
     test "http_server_request_duration_seconds":
-      check (await client.postContent(base / "duration")) == "Done"
+      check client.postContent(base / "duration").await() == "Done"
       let metrics = await getMetrics()
       check metricValue(metrics, "http_server_request_duration_seconds_count{http_request_method=\"POST\",http_route=\"/duration\",http_response_status_code=\"200\"}") == 1.0
       check metricValue(metrics, "http_server_request_duration_seconds_sum{http_request_method=\"POST\",http_route=\"/duration\",http_response_status_code=\"200\"}") >= 0.1
+
+    test "Pattern is used instead of URL":
+      check client.getContent(base / "patpat").await() == "patpat"
+      check "/:pattern" in await getMetrics()

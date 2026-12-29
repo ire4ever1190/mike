@@ -3,8 +3,9 @@
 
 
 import ../[app, context, errors]
+import ../helpers/request
 
-import std/[asyncdispatch, uri, macros, times, monotimes]
+import std/[asyncdispatch, uri, macros, times, monotimes, options]
 
 import pkg/metrics
 
@@ -30,6 +31,18 @@ proc addMetrics*(app: var App, route: static[string] = "/metrics", registry = de
       registry = registry,
       labels = ["http_request_method", "http_route", "http_response_status_code"]
     )
+    let requestSize = newHistogram(
+      "http_server_request_body_size",
+      "Size of HTTP server request bodies",
+      registry = registry,
+      labels = ["http_request_method", "http_route", "http_response_status_code"]
+    )
+    let responseSize = newHistogram(
+      "http_server_response_body_size",
+      "Size of HTTP server response bodies",
+      registry = registry,
+      labels = ["http_request_method", "http_route", "http_response_status_code"]
+    )
 
     app.get(route) do (ctx: Context) -> string:
       ctx.response.headers["Content-Type"] = "text/plain; version=0.0.4"
@@ -42,10 +55,12 @@ proc addMetrics*(app: var App, route: static[string] = "/metrics", registry = de
     app.afterEach do (ctx: Context, err: ref Exception) {.async.}:
       active_requests.dec(labelValues = [$ctx.httpMethod])
       let elapsed = getMonoTime() - ctx[RequestStart].startedAt
+      let commonLabels =  [$ctx.httpMethod, $ctx.getRouterPattern(), $ctx.status.ord]
       request_duration.observe(
         elapsed.inNanoseconds.float64 / 1_000_000_000.0,
-        # TODO: Get the route key i.e. get the path variable, not the actual value (less cardinality)
-        labelValues = [$ctx.httpMethod, $ctx.url, $ctx.status.ord]
+        labelValues = commonLabels
       )
+      requestSize.observe(ctx.body.len, labelValues = commonLabels)
+      responseSize.observe(ctx.response.written, labelValues = commonLabels)
   else:
     return

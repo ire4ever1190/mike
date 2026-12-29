@@ -17,6 +17,7 @@ type
     code*: HttpCode
     headers*: HttpHeaders
     body*: string
+    written*: int ## How many bytes written. Includes streaming
 
   AsyncHandler* = proc (ctx: Context) {.async, gcsafe.}
     ## Handler for a route
@@ -29,6 +30,7 @@ type
     pathParams*: StringTableRef
     queryParams*: StringTableRef
     data: seq[RootRef]
+    app*: pointer
     # Keep some info from the request or else we will run into issues
     # if we just to access it after httpx has forgotten about it
     httpMethod*: HTTPMethod
@@ -138,11 +140,12 @@ proc newResponse*(): Response =
     body: ""
   )
 
-proc newContext*(req: Request): Context {.inline.} =
+proc newContext*(req: Request, app: pointer): Context {.inline.} =
   ## Creates a new context
   result = Context(
     handled: false,
     request: req,
+    app: app,
     response: newResponse(),
     pathParams: newStringTable(),
     queryParams: newStringTable(),
@@ -178,6 +181,7 @@ proc sendImpl*(ctx: Context, body: sink string, code: HttpCode, extraHeaders: Ht
     headers = (ctx.response.headers & extraHeaders).toString(),
     contentLength = some(body.len) # Pass seperately so HEAD requests still have length
   )
+  ctx.response.written = body.len
   ctx.handled = true
 
 proc optBody*(ctx: Context): Option[string] {.inline, raises: [].} =
@@ -238,4 +242,5 @@ proc sendPartial*(ctx: Context, data: sink string) {.inline.} =
   ## So that the client has recieved headers and status code.
   when not defined(release):
     assert ctx.handled, "You haven't started the response yet"
+  ctx.response.written += data.len
   ctx.request.unsafeSend(data)

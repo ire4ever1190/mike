@@ -1,9 +1,11 @@
 import router, context, common, errors, ctxhooks, dispatchTable, pragmas, macroutils
 import helpers
 
-import std/[httpcore, macros, options, asyncdispatch, parseutils, strtabs, cpuinfo, sugar, strutils, atomics]
+import std/[httpcore, macros, options, asyncdispatch, parseutils, strtabs, cpuinfo, sugar, strutils, atomics, uri]
 
 import httpx
+
+export ctxhooks, asyncdispatch
 
 ## This is a fully typesafe version of the API. All responses should be
 ## done by returning like a normal function. For getting data, [Context]
@@ -103,6 +105,26 @@ proc extractEncodedParams(input: sink string, table: var StringTableRef) {.inlin
   for (key, value) in common.decodeQuery(input):
     table[key] = value
 
+proc getRouterPattern*(app: App, url: string, verb: HttpMethod): Option[string] =
+  ## Returns the original route pattern that matches for a URL.
+  runnableExamples:
+    import std/[options, httpcore]
+
+    var http = initApp()
+    http.get("/item/:id") do (): discard
+
+    assert http.getRouterPattern("/item/1234", HttpGet).get() == "/item/:id"
+
+  for handler in app.router.handlers:
+    if verb in handler.verbs and handler.pos == Middle:
+      if handler.match(url).status:
+        return some $handler.nodes
+
+proc getRouterPattern*(ctx: Context): string =
+  ## Gets the router pattern that matched for the request.
+  ## See [getRouterPattern]
+  cast[ptr App](ctx.app)[].getRouterPattern($ctx.url, ctx.httpMethod).get()
+
 proc makeOnRequest(app: App): OnRequest {.inline.} =
   proc onRequest(req: Request): Future[void] {.async.} =
     ## Handles running the requests
@@ -113,7 +135,7 @@ proc makeOnRequest(app: App): OnRequest {.inline.} =
 
       # Get intial data from the request. Build our internal context object
       let
-        ctx = req.newContext()
+        ctx = req.newContext(addr app)
         (path, query) = req.path.unsafeGet().getPathAndQuery()
       extractEncodedParams(query, ctx.queryParams)
 
@@ -229,7 +251,7 @@ macro wrapProc(path: static[string], x: proc): AsyncHandler =
   result = newProc(
     params = [newEmptyNode(), newIdentDefs(ctxIdent, bindSym"Context")],
     pragmas = nnkPragma.newTree(
-      ident"async",
+      bindSym"async",
       ident"gcsafe",
       # Hide the wrapper from stacktraces, makes them cleaner
       nnkExprColonExpr.newTree(
@@ -308,5 +330,3 @@ proc runAsync*(app: var App, port: int = 8080, threads: Natural = 0, bindAddr: s
   ## Starts the server in the background, useful for spawning a test server or integration with other async procs
   let settings = app.setup(port, threads, bindAddr)
   runAsync(makeOnRequest(app), settings)
-
-export ctxhooks
