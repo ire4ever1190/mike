@@ -53,7 +53,7 @@ type
     ## Its position can either be pre, middle, after
     nodes*: seq[PatternNode]
     pos*: HandlerPos
-    verbs: set[HttpMethod]
+    verbs*: set[HttpMethod]
     handler*: T
 
   PatternNode* = object
